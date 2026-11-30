@@ -2,7 +2,7 @@
 
 An atmospheric coastal lighthouse text adventure powered by a **deterministic Python/FastAPI rule engine**, **SQLite persistence**, a **local Ollama (`qwen3:4b`) natural-language parser & narrator**, and a **React + Vite + Tailwind CSS** stormy coastal interface.
 
-> **Demo Video (≤ 3 min):** _[Insert Unlisted YouTube / Google Drive Link Here]_
+> **Demo Video (≤ 3 min):** [YouTube](https://www.youtube.com/watch?v=LxweBXGk828) | [Google Drive](https://drive.google.com/file/d/1mmEi7ZLlGWOJ4OtcyaU5HHoFvuO-Gdj1/view)
 
 ---
 
