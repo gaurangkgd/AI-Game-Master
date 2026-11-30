@@ -157,13 +157,12 @@ def test_model_timeout_handling(client):
     sid = new_resp["session_id"]
     before_state = new_resp["state"]
 
-    turn_resp = api_client.post("/api/turn", json={"session_id": sid, "command": "take brass_key"}).json()
-    assert turn_resp["success"] is False
-    assert turn_resp["reason_code"] == "LLM_ERROR"
-    assert "timed out" in turn_resp["error"].lower()
+    resp = api_client.post("/api/turn", json={"session_id": sid, "command": "take brass_key"})
+    assert resp.status_code == 503
+    assert "timed out" in resp.json()["detail"].lower()
 
     # Verify state remains completely unchanged
-    assert turn_resp["state"] == before_state
+    assert test_app.state.session_manager.get_session(sid).model_dump() == before_state
 
 
 # 8. Model unavailable handling
@@ -177,13 +176,12 @@ def test_model_unavailable_handling(client):
     sid = new_resp["session_id"]
     before_state = new_resp["state"]
 
-    turn_resp = api_client.post("/api/turn", json={"session_id": sid, "command": "look"}).json()
-    assert turn_resp["success"] is False
-    assert turn_resp["reason_code"] == "LLM_ERROR"
-    assert "unreachable" in turn_resp["error"].lower()
+    resp = api_client.post("/api/turn", json={"session_id": sid, "command": "look"})
+    assert resp.status_code == 503
+    assert "unreachable" in resp.json()["detail"].lower()
 
     # State preserved
-    assert turn_resp["state"] == before_state
+    assert test_app.state.session_manager.get_session(sid).model_dump() == before_state
 
 
 # 9. Mock mode end-to-end

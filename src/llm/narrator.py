@@ -70,15 +70,9 @@ class NarrationGenerator:
             },
         ]
 
-        try:
-            enhanced_text = self.client.chat_completion(messages, temperature=0.3)
-            # Basic sanity check: ensure no contradictory claims
-            if enhanced_text and len(enhanced_text.strip()) > 10:
-                return enhanced_text.strip()
-        except LLMError:
-            # Fall back safely to deterministic text on any LLM issue
-            pass
-        except Exception:
-            pass
+        enhanced_text = self.client.chat_completion(messages, temperature=0.3)
+        # Basic sanity check: ensure no contradictory claims
+        if enhanced_text and len(enhanced_text.strip()) > 10:
+            return enhanced_text.strip()
 
         return deterministic_text

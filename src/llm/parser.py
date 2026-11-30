@@ -7,7 +7,13 @@ from pydantic import BaseModel, Field, ValidationError
 from src.models.actions import Action
 from src.models.world import World
 from src.models.state import GameState
-from src.llm.client import BaseLLMClient, extract_json_block, LLMError
+from src.llm.client import (
+    BaseLLMClient,
+    extract_json_block,
+    LLMError,
+    LLMTimeoutError,
+    LLMUnavailableError,
+)
 
 
 class ParserOutputSchema(BaseModel):
@@ -21,6 +27,7 @@ class ParserResult(BaseModel):
     actions: List[Action] = Field(default_factory=list)
     clarification_message: Optional[str] = None
     error: Optional[str] = None
+    is_service_unavailable: bool = False
 
 
 SYSTEM_PROMPT = """You are the Natural-Language Action Parser for 'The Last Beacon', a text adventure.
@@ -101,6 +108,8 @@ class ActionParser:
 
         try:
             raw_response = self.client.chat_completion(messages, temperature=0.0)
+        except (LLMTimeoutError, LLMUnavailableError) as exc:
+            return ParserResult(status="error", error=str(exc), is_service_unavailable=True)
         except LLMError as exc:
             return ParserResult(status="error", error=str(exc))
         except Exception as exc:
