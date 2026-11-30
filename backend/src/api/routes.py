@@ -55,8 +55,8 @@ def create_api_router(
         welcome_narration = (
             f"Welcome to {world.meta.title}!\n\n"
             f"=== {room_name} ===\n{room_desc}\n\n"
-            "The ancient coastal beacon has been extinguished by a ferocious storm. "
-            "Explore the lighthouse complex, gather supplies, solve the puzzles, and restore the beacon!"
+            "The lighthouse light went out during the storm. "
+            "Explore the coast, gather useful items, unlock the doors, and bring the beacon back to life!"
         )
 
         return NewGameResponse(

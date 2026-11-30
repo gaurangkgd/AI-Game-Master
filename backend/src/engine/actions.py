@@ -86,11 +86,11 @@ def execute_take(state: GameState, world: World, action: Action) -> ActionResult
         if item_id == "ancient_anchor":
             # Razor-sharp barnacle hazard
             state.health = max(0, state.health - 1)
-            hazard_msg = "You strain against the ancient anchor, but sharp barnacles slash your hands for 1 damage."
+            hazard_msg = "You pull hard on the old anchor, but sharp barnacles cut your hands for 1 damage."
             if state.health == 0:
                 state.world_flags["game_over"] = True
                 state.world_flags["game_won"] = False
-                hazard_msg += " You succumb to your injuries. The game is over."
+                hazard_msg += " You are too badly hurt to go on. The game is over."
             return ActionResult(
                 action="take",
                 success=False,
@@ -171,7 +171,7 @@ def execute_use(state: GameState, world: World, action: Action) -> ActionResult:
         return ActionResult(
             action="use",
             success=False,
-            narration=f"You do not possess the '{item_id}'.",
+            narration=f"You do not have '{item_id}'.",
             reason_code="ITEM_NOT_IN_INVENTORY",
         )
 
@@ -196,7 +196,7 @@ def execute_use(state: GameState, world: World, action: Action) -> ActionResult:
         return ActionResult(
             action="use",
             success=True,
-            narration="You turn the brass key in the cottage door deadbolt. With a solid click, the door unlocks.",
+            narration="You turn the brass key in the cottage door. With a solid click, the door unlocks.",
             data={"door_id": "cottage_door", "unlocked": True},
         )
 
@@ -213,7 +213,7 @@ def execute_use(state: GameState, world: World, action: Action) -> ActionResult:
             return ActionResult(
                 action="use",
                 success=False,
-                narration="The reinforced iron door is already unlocked.",
+                narration="The iron door is already unlocked.",
                 reason_code="DOOR_ALREADY_UNLOCKED",
             )
         state.doors["iron_door"] = False
@@ -221,7 +221,7 @@ def execute_use(state: GameState, world: World, action: Action) -> ActionResult:
         return ActionResult(
             action="use",
             success=True,
-            narration="You insert the heavy iron key into the massive tumbler. The heavy iron door unlocks smoothly.",
+            narration="You turn the heavy iron key in the lock. The iron door unlocks smoothly.",
             data={"door_id": "iron_door", "unlocked": True},
         )
 
@@ -231,7 +231,7 @@ def execute_use(state: GameState, world: World, action: Action) -> ActionResult:
             return ActionResult(
                 action="use",
                 success=False,
-                narration="Your health is already at its maximum.",
+                narration="Your health is already full.",
                 reason_code="HEALTH_ALREADY_MAXIMUM",
             )
         state.health = min(state.max_health, state.health + 3)
@@ -240,7 +240,7 @@ def execute_use(state: GameState, world: World, action: Action) -> ActionResult:
         return ActionResult(
             action="use",
             success=True,
-            narration=f"You apply the medicinal salve to your scratches and bruises. You recover health (now {state.health}/{state.max_health}).",
+            narration=f"You rub the healing cream on your cuts and bruises. You recover health (now {state.health}/{state.max_health}).",
             data={"health": state.health, "consumed": True},
         )
 
@@ -250,14 +250,14 @@ def execute_use(state: GameState, world: World, action: Action) -> ActionResult:
             return ActionResult(
                 action="use",
                 success=False,
-                narration="There is nothing delicate or optical to clean here.",
+                narration="There is no glass lens to clean here.",
                 reason_code="USE_INVALID_LOCATION",
             )
         if state.world_flags.get("lens_cleaned", False):
             return ActionResult(
                 action="use",
                 success=False,
-                narration="The Fresnel lens is already clean and gleaming.",
+                narration="The glass lens is already clean and shining.",
                 reason_code="LENS_ALREADY_CLEANED",
             )
         state.world_flags["lens_cleaned"] = True
@@ -266,7 +266,7 @@ def execute_use(state: GameState, world: World, action: Action) -> ActionResult:
         return ActionResult(
             action="use",
             success=True,
-            narration="You carefully buff the salt brine and soot from each crystal prism of the great Fresnel lens until it sparkles brilliantly. The cloth is now blackened with grease and discarded.",
+            narration="You gently wipe the salt and soot off the big glass lens until it shines clearly. The dirty cloth is used up.",
             data={"lens_cleaned": True, "consumed": True},
         )
 
@@ -276,21 +276,21 @@ def execute_use(state: GameState, world: World, action: Action) -> ActionResult:
             return ActionResult(
                 action="use",
                 success=False,
-                narration="There is no beacon reservoir to fuel here.",
+                narration="There is no oil tank to fill here.",
                 reason_code="USE_INVALID_LOCATION",
             )
         if not state.world_flags.get("lens_cleaned", False):
             return ActionResult(
                 action="use",
                 success=False,
-                narration="The reservoir aperture is clogged with salt crust; clean the lens and apparatus first.",
+                narration="Salt blocks the oil opening. Clean the glass lens first.",
                 reason_code="LENS_NOT_CLEANED_YET",
             )
         if state.world_flags.get("reservoir_fueled", False):
             return ActionResult(
                 action="use",
                 success=False,
-                narration="The burner reservoir is already filled with refined oil.",
+                narration="The oil tank is already full.",
                 reason_code="RESERVOIR_ALREADY_FUELED",
             )
         state.world_flags["reservoir_fueled"] = True
@@ -299,7 +299,7 @@ def execute_use(state: GameState, world: World, action: Action) -> ActionResult:
         return ActionResult(
             action="use",
             success=True,
-            narration="You unseal the brass canister and pour the purified oil into the bronze burner reservoir. The wick drinks in the golden fluid.",
+            narration="You open the brass can and pour clean oil into the bronze tank. The wick soaks it right up.",
             data={"reservoir_fueled": True, "consumed": True},
         )
 
@@ -322,11 +322,11 @@ def execute_use(state: GameState, world: World, action: Action) -> ActionResult:
         # Fuel check & premature hazard
         if not state.world_flags.get("reservoir_fueled", False):
             state.health = max(0, state.health - 2)
-            hazard_msg = "You strike the flint against the dry, empty metal cradle. A flurry of hot sparks kicks back, painfully singeing your bare fingers for 2 damage!"
+            hazard_msg = "You strike the flint over the dry, empty oil tank. Hot sparks fly back and burn your fingers for 2 damage!"
             if state.health == 0:
                 state.world_flags["game_over"] = True
                 state.world_flags["game_won"] = False
-                hazard_msg += " The pain overwhelms you. The game is over."
+                hazard_msg += " The pain is too much. The game is over."
             return ActionResult(
                 action="use",
                 success=False,
@@ -342,7 +342,7 @@ def execute_use(state: GameState, world: World, action: Action) -> ActionResult:
         return ActionResult(
             action="use",
             success=True,
-            narration="You firmly strike the steel against the chert flint. A spray of brilliant white sparks catches the primed wick! A roar of radiant fire erupts inside the combustion chamber, multiplied tenfold by the crystal prisms of the Fresnel lens. A dazzling beam pierces through the stormy gale, sweeping across the dark waters to guide lost ships home!\n\nCONGRATULATIONS! You have restored The Last Beacon and won the game!",
+            narration="You strike the steel against the flint, sending bright white sparks onto the oil-soaked wick! A strong golden flame roars to life behind the clean glass lens. A bright beam cuts through the dark storm, guiding lost ships safely home!\n\nCONGRATULATIONS! You have lit The Last Beacon and won the game!",
             data={"beacon_restored": True, "game_won": True, "game_over": True},
         )
 
@@ -350,7 +350,7 @@ def execute_use(state: GameState, world: World, action: Action) -> ActionResult:
     return ActionResult(
         action="use",
         success=False,
-        narration=f"The '{item_id}' cannot be used in this manner.",
+        narration=f"You cannot use '{item_id}' here.",
         reason_code="ITEM_CANNOT_BE_USED",
     )
 
@@ -467,7 +467,7 @@ def execute_trade(state: GameState, world: World, action: Action) -> ActionResul
         return ActionResult(
             action="trade",
             success=True,
-            narration=f"You purchase the {item.name} from {npc.name} for {price} coins. (Coins left: {state.coins})",
+            narration=f"You buy the {item.name} from {npc.name} for {price} coins. (Coins left: {state.coins})",
             data={"mode": "buy", "item_id": item_id, "price": price, "coins": state.coins},
         )
 

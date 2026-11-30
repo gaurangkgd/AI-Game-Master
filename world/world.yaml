@@ -1,7 +1,7 @@
 meta:
   title: "The Last Beacon"
   version: "1.0.0"
-  description: "An original family-friendly text adventure where the player explores an ancient coastal lighthouse complex, trades with a local shopkeeper, unlocks forgotten chambers, and restores the great beacon after a destructive gale."
+  description: "A family-friendly text adventure where you explore a stormy coastal lighthouse, trade with a local shopkeeper, unlock sealed doors, and relight the main beacon."
 
 starting_state:
   room_id: "rocky_cove"
@@ -23,12 +23,12 @@ world_flags:
 win_condition:
   flag: "beacon_restored"
   target_value: true
-  description: "The great Fresnel lens is polished clean, the bronze burner reservoir is replenished with purified oil, and the spark is struck, rekindling the beacon to guide ships through the tempest."
+  description: "The main lighthouse lens is clean, the oil tank is full, and the spark is lit. The beacon now shines across the stormy sea to guide ships safely."
 
 locked_doors:
   - id: "cottage_door"
     name: "Weathered Oak Cottage Door"
-    description: "A solid oak door reinforced with salt-pitted bronze studs and locked with an ornate brass deadbolt."
+    description: "A strong oak door with metal studs and a brass deadbolt lock."
     required_key: "brass_key"
     initially_locked: true
     connects:
@@ -39,7 +39,7 @@ locked_doors:
 
   - id: "iron_door"
     name: "Reinforced Lighthouse Iron Door"
-    description: "A towering arched door of black wrought iron featuring a heavy mechanical tumbler lock."
+    description: "A tall, heavy black iron door with a thick metal lock."
     required_key: "iron_key"
     initially_locked: true
     connects:
@@ -51,7 +51,7 @@ locked_doors:
 rooms:
   - id: "rocky_cove"
     name: "Rocky Cove"
-    description: "A secluded pebble beach at the foot of Stormwatch Bluff. Frothing surf crashes against sharp offshore skerries to the south, throwing cold spray into the air. A steep, switchbacking path climbs the wind-carved granite bluffs to the north."
+    description: "You are standing on a quiet beach covered with small stones. Strong waves crash against the sharp rocks in the sea to the south, sending cold water into the air. To the north, a narrow, winding path leads up the rocky hill."
     exits:
       - direction: "north"
         target_room: "bluff_path"
@@ -62,7 +62,7 @@ rooms:
 
   - id: "bluff_path"
     name: "Winding Bluff Path"
-    description: "A narrow coastal trail clinging to the sheer cliffs high above the crashing ocean. Tough sea-grasses ripple in the howling wind. The trail leads south down to the rocky cove, north toward an open stone courtyard, and west onto the porch of a small timber-frame cottage."
+    description: "A narrow trail hugs the high cliff above the loud ocean. Tall sea grass bends in the strong wind. The path goes south down to the beach, north to an open stone yard, and west onto a small cottage porch."
     exits:
       - direction: "south"
         target_room: "rocky_cove"
@@ -75,7 +75,7 @@ rooms:
 
   - id: "cottage_porch"
     name: "Cottage Porch"
-    description: "A covered wooden veranda fronting the keeper's dwelling, sheltering you from the lashing coastal rain. Wind chimes made of sea-shells clatter softly above. The cliff trail descends to the east, while a sturdy oak door leads west into the cottage."
+    description: "A covered wooden porch sits in front of the keeper's house, keeping you out of the heavy rain. Seashell wind chimes click softly above your head. The cliff trail goes back east, and a strong oak door leads west into the cottage."
     exits:
       - direction: "east"
         target_room: "bluff_path"
@@ -87,7 +87,7 @@ rooms:
 
   - id: "keepers_cottage"
     name: "Keeper's Cottage"
-    description: "A snug, cedar-paneled parlor once inhabited by the lighthouse keeper. A hearth of river stone sits cold beneath a driftwood mantle. Next to a rain-streaked window stands a roll-top writing desk with polished brass handles. The porch exit lies to the east."
+    description: "A cozy wood-paneled living room where the lighthouse keeper used to live. A cold stone fireplace sits under a driftwood shelf, and a wooden writing desk stands near a wet window. The porch door is to the east."
     exits:
       - direction: "east"
         target_room: "cottage_porch"
@@ -99,7 +99,7 @@ rooms:
 
   - id: "lighthouse_courtyard"
     name: "Lighthouse Courtyard"
-    description: "A broad, flagstone-paved yard surrounded by low granite parapets looking out across the surging ocean. Dominating the north side is the colossal white stone lighthouse tower, its arched iron portal firmly sealed. To the east, a swinging wooden sign marks a seaside chandlery shop. The cliff path leads south."
+    description: "A wide stone yard with low walls looking out over the stormy sea. To the north stands the tall white lighthouse tower with a locked iron door. To the east, a hanging wooden sign marks a small supply shop, and the cliff path leads south."
     exits:
       - direction: "south"
         target_room: "bluff_path"
@@ -113,7 +113,7 @@ rooms:
 
   - id: "tackle_shop"
     name: "Stormwatch Chandlery"
-    description: "A warm, dry supply post smelling pleasantly of pine pitch, aromatic beeswax, and dried kelp. Shelves behind a solid oak counter are stocked with maritime gear, oil casks, and navigational curiosities. The doorway west opens back into the courtyard."
+    description: "A warm, dry shop that smells of pine wood, wax, and sea air. Shelves behind a sturdy oak counter hold ropes, lamps, tools, and beacon oil. The doorway to the west leads back out to the courtyard."
     exits:
       - direction: "west"
         target_room: "lighthouse_courtyard"
@@ -121,7 +121,7 @@ rooms:
 
   - id: "tower_base"
     name: "Tower Base"
-    description: "The echoey, cavernous interior base of the lighthouse tower. Immense blocks of dressed stone curve along the circular walls, glistening with damp ocean mist. A black cast-iron spiral staircase winds steeply upward into the dark tower spire. The heavy iron door leads south to the courtyard."
+    description: "The wide, echoing ground floor inside the lighthouse tower. Thick curved stone walls glisten with sea mist. A black iron spiral staircase climbs up into the dark tower, and the heavy iron door leads south to the courtyard."
     exits:
       - direction: "south"
         target_room: "lighthouse_courtyard"
@@ -132,7 +132,7 @@ rooms:
 
   - id: "lantern_room"
     name: "Lantern Room"
-    description: "The crowning glass chamber of the lighthouse, perched hundreds of feet above the roaring breakers. Gale winds rattle the thick multi-pane windows. In the center of the gallery stands the magnificent multi-faceted Fresnel lens apparatus, resting directly above a bronze burner reservoir and combustion cradle. The winding staircase descends."
+    description: "The glass room at the very top of the lighthouse, high above the crashing waves. Strong wind rattles the tall windows. In the center stands the large glass lens above a bronze oil tank and burner, and the stairs lead back down."
     exits:
       - direction: "down"
         target_room: "tower_base"
@@ -141,7 +141,7 @@ rooms:
 items:
   - id: "brass_key"
     name: "Tarnished Brass Key"
-    description: "An ornate key wrought from heavy marine brass, stamped with the silhouette of a coastal cottage. Found half-buried in tide wrack on the cove shingle."
+    description: "A heavy brass key stamped with a small cottage mark. It was lying half-buried in the wet stones on the beach."
     portable: true
     initial_location: "rocky_cove"
     price: null
@@ -150,7 +150,7 @@ items:
 
   - id: "sea_amber"
     name: "Rough Sea Amber"
-    description: "A translucent nugget of fossilized amber washed ashore by the high tide. It glows with a warm, golden honey hue when held up to the storm clouds."
+    description: "A clear piece of golden sea amber washed up by the waves. It glows warmly when you hold it up to the light."
     portable: true
     initial_location: "rocky_cove"
     price: null
@@ -159,7 +159,7 @@ items:
 
   - id: "ancient_anchor"
     name: "Ancient Barnacled Anchor"
-    description: "A massive four-fluke iron kedge anchor deeply embedded in the beach rocks, coated in sharp acorn barnacles and tangled sea kelp. It weighs several hundred pounds and cannot be carried."
+    description: "A huge old iron anchor stuck deep in the beach rocks and covered in sharp barnacles. It is far too heavy to lift or carry."
     portable: false
     initial_location: "rocky_cove"
     price: null
@@ -168,7 +168,7 @@ items:
 
   - id: "driftwood_carving"
     name: "Driftwood Gull Carving"
-    description: "A delicate pocket-sized figurine of a sea gull with spread wings, whittled from pale cedar driftwood by a skilled hand."
+    description: "A small, smooth wooden seagull carved from pale driftwood."
     portable: true
     initial_location: "bluff_path"
     price: null
@@ -177,7 +177,7 @@ items:
 
   - id: "copper_chisel"
     name: "Weathered Copper Chisel"
-    description: "A durable stonemason's chisel crafted from hardened copper alloy, ideal for scraping deposits or delicate artisan masonry."
+    description: "A strong copper tool used for scraping stone or metal."
     portable: true
     initial_location: "cottage_porch"
     price: null
@@ -186,7 +186,7 @@ items:
 
   - id: "iron_key"
     name: "Heavy Iron Key"
-    description: "A large, formidable key forged from blackened wrought iron, bearing the official seal of the coastal light service."
+    description: "A large, heavy black iron key stamped with the lighthouse mark."
     portable: true
     initial_location: "keepers_cottage"
     price: null
@@ -195,7 +195,7 @@ items:
 
   - id: "silver_locket"
     name: "Engraved Silver Locket"
-    description: "An antique sterling silver locket engraved with a guiding north star. A cherished heirloom with significant intrinsic value to coastal collectors."
+    description: "An old silver locket with a north star carved on the front. A collector would pay well for it."
     portable: true
     initial_location: "keepers_cottage"
     price: null
@@ -204,7 +204,7 @@ items:
 
   - id: "lens_cloth"
     name: "Soft Lens Cloth"
-    description: "A specialized, lint-free chamois cloth specially treated for wiping delicate optical prisms and glass lenses without scratching."
+    description: "A soft, clean cloth made for wiping glass lenses without scratching them."
     portable: true
     initial_location: "keepers_cottage"
     price: null
@@ -213,7 +213,7 @@ items:
 
   - id: "weathered_journal"
     name: "Weathered Keeper's Journal"
-    description: "A leather-bound logbook detailing maintenance rituals: 'In tempest hours, clear the brine from the crystal lens first, pour refined fuel into the bronze reservoir, then strike the flint. The light will hold against any squall.'"
+    description: "An old leather notebook with keeper notes: 'During a storm, wipe the salt off the glass lens first, pour oil into the tank next, and then strike the flint to light the beacon.'"
     portable: true
     initial_location: "lighthouse_courtyard"
     price: null
@@ -222,7 +222,7 @@ items:
 
   - id: "beacon_oil"
     name: "Purified Beacon Oil"
-    description: "A sealed brass canister filled with ultra-refined, high-flashpoint beacon oil formulated to burn with an intensely radiant white beam."
+    description: "A sealed brass can filled with clean, bright-burning oil for the lighthouse lamp."
     portable: true
     initial_location: "shop_stock"
     price: 7
@@ -231,7 +231,7 @@ items:
 
   - id: "flint_striker"
     name: "Steel Flint Striker"
-    description: "A reliable spring-assisted steel striker paired with a dark chert flint nodule, capable of throwing showers of hot sparks to kindle lamp wicks."
+    description: "A steel striker and a piece of flint stone that throws hot sparks to light a lamp."
     portable: true
     initial_location: "shop_stock"
     price: 4
@@ -240,7 +240,7 @@ items:
 
   - id: "medicinal_salve"
     name: "Jar of Medicinal Salve"
-    description: "A soothing ceramic pot of herbal ointment blended with arnica and witch hazel. Applying it treats cuts and bruises, restoring 3 health points."
+    description: "A small clay jar of soothing herbal cream for cuts and scrapes. Using it heals 3 health points."
     portable: true
     initial_location: "shop_stock"
     price: 3
@@ -251,8 +251,8 @@ npcs:
   - id: "barnaby_the_chandler"
     name: "Barnaby the Chandler"
     room: "tackle_shop"
-    personality: "A robust, gray-bearded retired harbor pilot who wears a knit watch-cap and oilskin apron. Gruff in voice but warm-hearted and fiercely devoted to keeping coastal mariners safe. He believes in fair dealing and honest trade."
-    greeting: "Ahoy there, traveler! Nasty blow outside—ships will founder on the shoals if that beacon stays dark. I've got lamps, tools, and prime beacon oil behind the counter. If you bring me curiosities or salvage from the bluffs, I'll gladly pay good coin for them!"
+    personality: "A friendly, gray-bearded retired sailor in a warm knit cap and rain apron. He cares deeply about keeping ships safe and always trades fairly."
+    greeting: "Ahoy there, traveler! This is a bad storm—ships could crash on the rocks if the lighthouse stays dark. I have tools and beacon oil behind the counter. If you bring me things you find on the cliffs, I will pay you fair coins for them!"
     stock:
       - "beacon_oil"
       - "flint_striker"
@@ -272,4 +272,4 @@ npcs:
         - "brass_key"
         - "iron_key"
         - "ancient_anchor"
-      rejection_dialogue: "Keep that with you, friend! A key belongs in a lock, not on my store shelf, and dead iron won't help me run a trade post."
+      rejection_dialogue: "Keep that with you, friend! Keys belong in doors, and heavy iron junk won't help my shop."

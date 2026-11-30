@@ -133,7 +133,7 @@ export default function NarrationFeed({
               <span className="h-2 w-2 animate-bounce rounded-full bg-amber-400 [animation-delay:-0.1s]" />
               <span className="h-2 w-2 animate-bounce rounded-full bg-amber-400" />
             </span>
-            <span>The Game Master considers your action...</span>
+            <span>Thinking about your next move...</span>
           </div>
         )}
 
@@ -146,11 +146,11 @@ export default function NarrationFeed({
               <Trophy className="h-6 w-6" aria-hidden="true" />
             </div>
             <h2 className="font-display text-xl font-bold text-amber-200">
-              The Last Beacon Burns Bright!
+              The Last Beacon Shines Bright!
             </h2>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-amber-100/90">
-              Its golden beam pierces the coastal storm, guiding distant vessels safely past the
-              shoals. You have restored Stormwatch Lighthouse.
+              Its golden light cuts through the storm, guiding ships safely past the rocks. You
+              saved Stormwatch Lighthouse!
             </p>
             <button
               type="button"
@@ -172,11 +172,11 @@ export default function NarrationFeed({
               <Skull className="h-6 w-6" aria-hidden="true" />
             </div>
             <h2 className="font-display text-xl font-bold text-rose-200">
-              Claimed by the Storm
+              Lost in the Storm
             </h2>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-rose-100/85">
-              Your strength has given out along the windswept cliffs, and the lighthouse remains
-              dark. Begin a new expedition to try again.
+              You ran out of strength on the windy cliffs, and the lighthouse stays dark. Start a
+              new game to try again.
             </p>
             <button
               type="button"

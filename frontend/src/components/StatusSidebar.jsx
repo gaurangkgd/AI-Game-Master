@@ -118,7 +118,7 @@ export default function StatusSidebar({ gameState, onSelectItem }) {
 
           {inventory.length === 0 ? (
             <p className="mt-3 rounded-xl border border-dashed border-slate-700/70 bg-slate-900/40 px-3 py-4 text-center text-xs text-slate-400">
-              Your satchel is empty. Explore the cove to gather supplies.
+              Your bag is empty. Search the beach and cliffs for useful items.
             </p>
           ) : (
             <ul className="mt-3 space-y-1.5" data-testid="inventory-list">
