@@ -346,4 +346,98 @@ describe("The Last Beacon Frontend", () => {
 
     expect(await screen.findByTestId("defeat-banner")).toBeInTheDocument();
   });
+
+  it("updates dynamic Current State panel with room description, visible items, exits, lock status, and game status", async () => {
+    const porchLockedState = {
+      ...INITIAL_STATE,
+      current_room: "cottage_porch",
+      inventory: ["brass_key"],
+      room_items: { cottage_porch: ["copper_chisel"] },
+      doors: { cottage_door: true, iron_door: true },
+    };
+    const porchUnlockedState = {
+      ...porchLockedState,
+      doors: { cottage_door: false, iron_door: true },
+      world_flags: { ...INITIAL_STATE.world_flags, cottage_door_unlocked: true },
+    };
+
+    let turnNum = 0;
+    mockFetchSequence([
+      {
+        match: (url) => url === "/api/health",
+        respond: () => ({ body: { ok: true, status: "healthy", title: "The Last Beacon", version: "1.0.0" } }),
+      },
+      {
+        match: (url) => url === "/api/new",
+        respond: () => ({
+          body: {
+            session_id: "sess-state",
+            state: INITIAL_STATE,
+            narration: "Welcome to Rocky Cove.",
+            game_over: false,
+            game_won: false,
+          },
+        }),
+      },
+      {
+        match: (url) => url === "/api/turn",
+        respond: () => {
+          turnNum += 1;
+          if (turnNum === 1) {
+            return {
+              body: {
+                session_id: "sess-state",
+                success: true,
+                actions_executed: [],
+                state: porchLockedState,
+                narration: "You step onto the Cottage Porch.",
+                game_over: false,
+                game_won: false,
+              },
+            };
+          }
+          return {
+            body: {
+              session_id: "sess-state",
+              success: true,
+              actions_executed: [],
+              state: porchUnlockedState,
+              narration: "The cottage door unlocks.",
+              game_over: false,
+              game_won: false,
+            },
+          };
+        },
+      },
+    ]);
+
+    render(<App />);
+    await screen.findByText(/Welcome to Rocky Cove/i);
+
+    // Initial state in Rocky Cove
+    expect(screen.getByTestId("state-location-name")).toHaveTextContent("Rocky Cove");
+    expect(screen.getByTestId("state-location-description")).toHaveTextContent(/quiet beach covered with small stones/i);
+    expect(screen.getByTestId("game-status-badge")).toHaveTextContent("Playing");
+    expect(screen.getByTestId("room-items-list")).toHaveTextContent("Tarnished Brass Key");
+    expect(screen.getByTestId("room-exits-list")).toHaveTextContent("Winding Bluff Path");
+    expect(screen.getByTestId("room-exits-list")).toHaveTextContent("Open");
+
+    // Move to Cottage Porch with locked cottage door
+    const input = screen.getByPlaceholderText(/What do you do/i);
+    fireEvent.change(input, { target: { value: "go to porch" } });
+    fireEvent.submit(input.closest("form"));
+
+    expect(await screen.findByText(/step onto the Cottage Porch/i)).toBeInTheDocument();
+    expect(screen.getByTestId("state-location-name")).toHaveTextContent("Cottage Porch");
+    expect(screen.getByTestId("room-items-list")).toHaveTextContent("Weathered Copper Chisel");
+    expect(screen.getByTestId("room-exits-list")).toHaveTextContent("Keeper's Cottage");
+    expect(screen.getByTestId("room-exits-list")).toHaveTextContent("Locked");
+
+    // Unlock cottage door -> Locked changes to Open
+    fireEvent.change(screen.getByPlaceholderText(/What do you do/i), { target: { value: "use brass key" } });
+    fireEvent.submit(screen.getByPlaceholderText(/What do you do/i).closest("form"));
+
+    expect(await screen.findByText(/cottage door unlocks/i)).toBeInTheDocument();
+    expect(screen.getByTestId("room-exits-list")).not.toHaveTextContent("Locked");
+  });
 });
