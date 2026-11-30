@@ -1,0 +1,25 @@
+take brass_key
+take sea_amber
+move north
+move west
+use brass_key
+move west
+take iron_key
+take silver_locket
+take lens_cloth
+move east
+move east
+move north
+move east
+talk barnaby_the_chandler hello
+trade barnaby_the_chandler sea_amber sell
+trade barnaby_the_chandler silver_locket sell
+trade barnaby_the_chandler beacon_oil buy
+trade barnaby_the_chandler flint_striker buy
+move west
+use iron_key
+move north
+move up
+use lens_cloth
+use beacon_oil
+use flint_striker
