@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: "Cinzel", Georgia, Cambria, "Times New Roman", serif;
+    --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #07101c;
+    color: #f4efe6;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-code {
+    font-family: var(--font-mono);
+  }
+}
+
+/* Atmospheric coastal stormy sea & warm lantern backdrop */
+.coastal-backdrop {
+  background-color: #07101c;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(245, 158, 11, 0.12), transparent 65%),
+    radial-gradient(ellipse 65% 55% at 85% 15%, rgba(45, 122, 132, 0.16), transparent 60%),
+    radial-gradient(ellipse 70% 60% at 15% 90%, rgba(16, 48, 72, 0.45), transparent 65%),
+    linear-gradient(180deg, #07101c 0%, #0b1829 55%, #08121f 100%);
+}
+
+/* Subtle beacon glow pulse */
+@keyframes beaconPulse {
+  0%,
+  100% {
+    opacity: 0.78;
+    filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.45));
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.75));
+  }
+}
+
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-beacon {
+  animation: beaconPulse 3.6s ease-in-out infinite;
+}
+
+.animate-entry {
+  animation: fadeSlideIn 220ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-beacon,
+  .animate-entry {
+    animation: none !important;
+  }
+  * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Custom coastal scrollbar */
+.coastal-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.coastal-scroll::-webkit-scrollbar-track {
+  background: rgba(11, 23, 40, 0.6);
+}
+
+.coastal-scroll::-webkit-scrollbar-thumb {
+  background: rgba(71, 85, 105, 0.55);
+  border-radius: 9999px;
+}
+
+.coastal-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 158, 11, 0.45);
+}
