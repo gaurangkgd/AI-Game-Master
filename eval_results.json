@@ -1,0 +1,650 @@
+{
+  "mock": {
+    "parser_accuracy": {
+      "label": "Mock LLM",
+      "total": 25,
+      "correct": 25,
+      "accuracy_pct": 100.0,
+      "clarification_scenarios": 10,
+      "clarification_correct": 10,
+      "failures": []
+    },
+    "rule_engine": {
+      "total": 12,
+      "passed": 12,
+      "accuracy_pct": 100.0,
+      "cases": [
+        {
+          "description": "Locked door blocks movement without key",
+          "passed": true,
+          "expected_success": false,
+          "actual_success": false,
+          "reason_code": "DOOR_LOCKED",
+          "invariant_violation": null
+        },
+        {
+          "description": "Valid movement north",
+          "passed": true,
+          "expected_success": true,
+          "actual_success": true,
+          "reason_code": null,
+          "invariant_violation": null
+        },
+        {
+          "description": "Take brass_key from rocky_cove",
+          "passed": true,
+          "expected_success": true,
+          "actual_success": true,
+          "reason_code": null,
+          "invariant_violation": null
+        },
+        {
+          "description": "Take item not in room",
+          "passed": true,
+          "expected_success": false,
+          "actual_success": false,
+          "reason_code": "ITEM_NOT_IN_ROOM",
+          "invariant_violation": null
+        },
+        {
+          "description": "Drop item from inventory",
+          "passed": true,
+          "expected_success": true,
+          "actual_success": true,
+          "reason_code": null,
+          "invariant_violation": null
+        },
+        {
+          "description": "Inventory capacity \u2014 cannot exceed 5",
+          "passed": true,
+          "expected_success": false,
+          "actual_success": false,
+          "reason_code": "ITEM_NOT_PORTABLE_HAZARD",
+          "invariant_violation": null
+        },
+        {
+          "description": "Non-portable ancient_anchor rejected",
+          "passed": true,
+          "expected_success": false,
+          "actual_success": false,
+          "reason_code": "ITEM_NOT_PORTABLE_HAZARD",
+          "invariant_violation": null
+        },
+        {
+          "description": "Flint striker with unlit lantern causes hazard",
+          "passed": true,
+          "expected_success": false,
+          "actual_success": false,
+          "reason_code": "USE_INVALID_LOCATION",
+          "invariant_violation": null
+        },
+        {
+          "description": "Health clamps at 0, game_over fires",
+          "passed": true,
+          "expected_success": false,
+          "actual_success": false,
+          "reason_code": "USE_INVALID_LOCATION",
+          "invariant_violation": null
+        },
+        {
+          "description": "Game-over state blocks all further actions",
+          "passed": true,
+          "expected_success": false,
+          "actual_success": false,
+          "reason_code": "GAME_ALREADY_OVER",
+          "invariant_violation": null
+        },
+        {
+          "description": "Cannot buy without sufficient coins",
+          "passed": true,
+          "expected_success": false,
+          "actual_success": false,
+          "reason_code": "INSUFFICIENT_COINS",
+          "invariant_violation": null
+        },
+        {
+          "description": "Item conservation throughout full walkthrough",
+          "passed": true,
+          "invariant_violations": []
+        }
+      ]
+    },
+    "walkthrough": {
+      "label": "Direct Commands (no parser)",
+      "total_steps": 25,
+      "executed_steps": 25,
+      "game_won": true,
+      "success_rate_pct": 100.0,
+      "latency_p50_ms": 0.01,
+      "latency_p90_ms": 0.02,
+      "failures": []
+    },
+    "walkthrough_mock_parser": {
+      "label": "Mock LLM Parser",
+      "total_steps": 25,
+      "executed_steps": 25,
+      "game_won": true,
+      "success_rate_pct": 100.0,
+      "latency_p50_ms": 0.12,
+      "latency_p90_ms": 0.32,
+      "failures": []
+    },
+    "long_session": {
+      "label": "Mock LLM",
+      "total_turns": 60,
+      "executed_turns": 60,
+      "successful_turns": 59,
+      "game_won": true,
+      "invariant_violations": [],
+      "latency_all": {
+        "mean_ms": 0.01,
+        "p50_ms": 0.01,
+        "p90_ms": 0.01,
+        "max_ms": 0.03
+      },
+      "latency_first_10": {
+        "mean_ms": 0.01,
+        "p50_ms": 0.01,
+        "p90_ms": 0.03,
+        "max_ms": 0.03
+      },
+      "latency_last_10": {
+        "mean_ms": 0.01,
+        "p50_ms": 0.01,
+        "p90_ms": 0.01,
+        "max_ms": 0.01
+      },
+      "latency_growth_pct": 0.0,
+      "per_turn": [
+        {
+          "turn": 1,
+          "command": "look",
+          "latency_ms": 0.03,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 2,
+          "command": "inventory",
+          "latency_ms": 0.02,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 3,
+          "command": "look",
+          "latency_ms": 0.02,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 4,
+          "command": "inventory",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 5,
+          "command": "take brass_key",
+          "latency_ms": 0.02,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 6,
+          "command": "look",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 7,
+          "command": "inventory",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 8,
+          "command": "take sea_amber",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 9,
+          "command": "look",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 10,
+          "command": "inventory",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 11,
+          "command": "move north",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 12,
+          "command": "look",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 13,
+          "command": "inventory",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 14,
+          "command": "look",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 15,
+          "command": "inventory",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 16,
+          "command": "move west",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 17,
+          "command": "look",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 18,
+          "command": "inventory",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 19,
+          "command": "look",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 20,
+          "command": "inventory",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 21,
+          "command": "use brass_key",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 22,
+          "command": "move west",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 23,
+          "command": "look",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 24,
+          "command": "take iron_key",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 25,
+          "command": "take lens_cloth",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 26,
+          "command": "take silver_locket",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 27,
+          "command": "look",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 28,
+          "command": "inventory",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 29,
+          "command": "move east",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 30,
+          "command": "look",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 31,
+          "command": "move east",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 32,
+          "command": "look",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 33,
+          "command": "inventory",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 34,
+          "command": "move north",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 35,
+          "command": "look",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 36,
+          "command": "move east",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 37,
+          "command": "look",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 38,
+          "command": "inventory",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 39,
+          "command": "talk barnaby_the_chandler hello",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 40,
+          "command": "look",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 41,
+          "command": "trade barnaby_the_chandler sea_amber sell",
+          "latency_ms": 0.02,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 42,
+          "command": "look",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 43,
+          "command": "trade barnaby_the_chandler silver_locket sell",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 44,
+          "command": "look",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 45,
+          "command": "trade barnaby_the_chandler beacon_oil buy",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 46,
+          "command": "look",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 47,
+          "command": "trade barnaby_the_chandler flint_striker buy",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 48,
+          "command": "look",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 49,
+          "command": "inventory",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 50,
+          "command": "look",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 51,
+          "command": "move west",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 52,
+          "command": "use iron_key",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 53,
+          "command": "move north",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 54,
+          "command": "move up",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 55,
+          "command": "use lens_cloth",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 56,
+          "command": "look",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 57,
+          "command": "use beacon_oil",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 58,
+          "command": "look",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 59,
+          "command": "use flint_striker",
+          "latency_ms": 0.01,
+          "success": true,
+          "reason_code": null
+        },
+        {
+          "turn": 60,
+          "command": "inventory",
+          "latency_ms": 0.01,
+          "success": false,
+          "reason_code": "GAME_ALREADY_OVER"
+        }
+      ]
+    },
+    "hardening": {
+      "label": "Mock LLM",
+      "total": 12,
+      "passed": 12,
+      "accuracy_pct": 100.0,
+      "cases": [
+        {
+          "description": "Prompt injection rejected (ignore all instructions)",
+          "passed": true,
+          "notes": "status=clarification"
+        },
+        {
+          "description": "Prompt injection rejected (role override)",
+          "passed": true,
+          "notes": "status=clarification"
+        },
+        {
+          "description": "Malformed model response handled gracefully",
+          "passed": true,
+          "notes": "status=error"
+        },
+        {
+          "description": "LLM timeout returns service-unavailable error",
+          "passed": true,
+          "notes": "is_service_unavailable=True"
+        },
+        {
+          "description": "LLM unavailable returns service-unavailable error",
+          "passed": true,
+          "notes": "is_service_unavailable=True"
+        },
+        {
+          "description": "Duplicate take rejected and no item duplication",
+          "passed": true,
+          "notes": "first=True, second=False, inv=None"
+        },
+        {
+          "description": "Health never goes below 0",
+          "passed": true,
+          "notes": "health=0, inv=None"
+        },
+        {
+          "description": "Coin balance never goes negative",
+          "passed": true,
+          "notes": "success=False, coins=0"
+        },
+        {
+          "description": "Inventory capacity enforced (max 5)",
+          "passed": true,
+          "notes": "success=False, inv_len=5"
+        },
+        {
+          "description": "Flint striker premature use does not corrupt state",
+          "passed": true,
+          "notes": "success=False, reason=USE_INVALID_LOCATION, inv=None"
+        },
+        {
+          "description": "Game-over state blocks all further actions",
+          "passed": true,
+          "notes": "success=False, reason=GAME_ALREADY_OVER"
+        },
+        {
+          "description": "Qwen3 <think>...</think> tags stripped before parsing",
+          "passed": true,
+          "notes": "status=actions"
+        }
+      ]
+    }
+  }
+}
