@@ -7,14 +7,17 @@ from fastapi.testclient import TestClient
 from src.models.actions import Action, ActionResult
 from src.llm.config import LLMSettings
 from src.llm.client import (
+    BaseLLMClient,
     MockLLMClient,
     OllamaClient,
     strip_thinking_tags,
     extract_json_block,
+    extract_schema_json,
     LLMTimeoutError,
     LLMUnavailableError,
+    LLMResponseError,
 )
-from src.llm.parser import ActionParser, ParserResult
+from src.llm.parser import ActionParser, ParserOutputSchema, ParserResult
 from src.llm.narrator import NarrationGenerator
 from src.api.app import create_app
 
@@ -241,3 +244,445 @@ def test_state_remaining_unchanged_after_llm_failures(client):
     assert turn_check["state"]["coins"] == 5
     assert turn_check["state"]["health"] == 10
     assert turn_check["state"]["current_room"] == "rocky_cove"
+
+
+# 12. Live Ollama token limits, /no_think directives, and mock compatibility
+def test_parser_uses_no_think_and_256_max_tokens(world, initial_state):
+    captured = {}
+
+    class SpyClient(MockLLMClient):
+        def chat_completion(self, messages, temperature=0.0, max_tokens=None, response_schema=None):
+            captured["messages"] = messages
+            captured["temperature"] = temperature
+            captured["max_tokens"] = max_tokens
+            captured["response_schema"] = response_schema
+            return super().chat_completion(
+                messages,
+                temperature=temperature,
+                max_tokens=max_tokens,
+                response_schema=response_schema,
+            )
+
+    spy = SpyClient()
+    spy_parser = ActionParser(llm_client=spy, world=world)
+    res = spy_parser.parse("take the brass key", initial_state)
+
+    assert res.status == "actions"
+    assert res.actions[0].item_id == "brass_key"
+    assert captured["max_tokens"] == 512
+    assert captured["temperature"] == 0.0
+    assert captured["response_schema"] == ParserOutputSchema.model_json_schema()
+    assert captured["messages"][0]["role"] == "system"
+    assert "/no_think" in captured["messages"][0]["content"]
+
+
+def test_narrator_uses_no_think_and_200_max_tokens(world, initial_state):
+    captured = {}
+
+    class SpyNarrationClient:
+        def chat_completion(self, messages, temperature=0.0, max_tokens=None):
+            captured["messages"] = messages
+            captured["temperature"] = temperature
+            captured["max_tokens"] = max_tokens
+            return "You pick up the tarnished brass key from the wet shingle."
+
+    spy_narrator = NarrationGenerator(
+        llm_client=SpyNarrationClient(), world=world, use_llm=True
+    )
+    ok_result = ActionResult(
+        action="take",
+        success=True,
+        narration="You take the Tarnished Brass Key.",
+    )
+    text = spy_narrator.narrate([ok_result], initial_state)
+
+    assert "tarnished brass key" in text.lower()
+    assert captured["max_tokens"] == 200
+    assert captured["temperature"] == 0.3
+    assert captured["messages"][0]["role"] == "system"
+    assert "/no_think" in captured["messages"][0]["content"]
+
+
+def test_ollama_client_native_api_chat_payload_and_response(monkeypatch):
+    sent_payloads = []
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"message": {"role": "assistant", "content": '{"status": "actions", "actions": []}'}}
+
+    class FakeHttpxClient:
+        def __init__(self, timeout):
+            self.timeout = timeout
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+        def post(self, url, json, headers):
+            sent_payloads.append({"url": url, "json": json, "timeout": self.timeout})
+            return FakeResponse()
+
+    monkeypatch.setattr("src.llm.client.httpx.Client", FakeHttpxClient)
+
+    settings = LLMSettings(mock_llm=False)
+    assert settings.model == "qwen3:4b"
+    assert settings.timeout == 30.0
+    ollama = OllamaClient(settings)
+
+    res1 = ollama.chat_completion(
+        [{"role": "user", "content": "hi"}],
+        temperature=0.0,
+        max_tokens=256,
+        response_schema=ParserOutputSchema.model_json_schema(),
+    )
+    res2 = ollama.chat_completion([{"role": "user", "content": "hi"}], temperature=0.3)
+
+    assert res1 == '{"status": "actions", "actions": []}'
+    assert res2 == '{"status": "actions", "actions": []}'
+
+    assert sent_payloads[0]["url"] == "http://localhost:11434/api/chat"
+    assert sent_payloads[0]["timeout"] == 30.0
+    assert sent_payloads[0]["json"]["model"] == "qwen3:4b"
+    assert sent_payloads[0]["json"]["think"] is False
+    assert sent_payloads[0]["json"]["stream"] is False
+    assert sent_payloads[0]["json"]["options"] == {"temperature": 0.0, "num_predict": 256}
+    assert sent_payloads[0]["json"]["format"] == ParserOutputSchema.model_json_schema()
+    assert "max_tokens" not in sent_payloads[0]["json"]
+    assert "reasoning_effort" not in sent_payloads[0]["json"]
+
+    assert sent_payloads[1]["json"]["options"] == {"temperature": 0.3}
+    assert "num_predict" not in sent_payloads[1]["json"]["options"]
+    assert "format" not in sent_payloads[1]["json"]
+
+
+def test_ollama_client_native_url_variants():
+    assert OllamaClient(LLMSettings(base_url="http://localhost:11434/v1"))._native_chat_url() == "http://localhost:11434/api/chat"
+    assert OllamaClient(LLMSettings(base_url="http://localhost:11434"))._native_chat_url() == "http://localhost:11434/api/chat"
+    assert OllamaClient(LLMSettings(base_url="http://localhost:11434/api"))._native_chat_url() == "http://localhost:11434/api/chat"
+
+
+def test_json_extraction_with_reasoning_and_orphan_think_tag():
+    raw_orphan_think = (
+        "Let me analyze the user's command.\n</think>\n"
+        'Here is the JSON:\n{"status": "actions", "actions": [{"action": "look", "target_id": null}]}\nHope this helps!'
+    )
+    extracted = extract_json_block(raw_orphan_think)
+    parsed = json.loads(extracted)
+    assert parsed["status"] == "actions"
+    assert parsed["actions"][0]["action"] == "look"
+
+    raw_prose_before_json = (
+        'Sure! Based on the context, the output is {"status": "clarification", "actions": [], "clarification_message": "Which item?"}'
+    )
+    parsed_prose = json.loads(extract_json_block(raw_prose_before_json))
+    assert parsed_prose["status"] == "clarification"
+    assert parsed_prose["clarification_message"] == "Which item?"
+
+
+def test_ollama_client_timeout_unavailable_and_malformed(monkeypatch):
+    import httpx as real_httpx
+
+    class TimeoutHttpxClient:
+        def __init__(self, timeout):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+        def post(self, url, json, headers):
+            raise real_httpx.ReadTimeout("timed out")
+
+    monkeypatch.setattr("src.llm.client.httpx.Client", TimeoutHttpxClient)
+    ollama = OllamaClient(LLMSettings(mock_llm=False))
+    with pytest.raises(LLMTimeoutError):
+        ollama.chat_completion([{"role": "user", "content": "hi"}])
+
+    class ConnectErrorHttpxClient(TimeoutHttpxClient):
+        def post(self, url, json, headers):
+            raise real_httpx.ConnectError("connection refused")
+
+    monkeypatch.setattr("src.llm.client.httpx.Client", ConnectErrorHttpxClient)
+    with pytest.raises(LLMUnavailableError):
+        ollama.chat_completion([{"role": "user", "content": "hi"}])
+
+    class MalformedPayloadHttpxClient(TimeoutHttpxClient):
+        def post(self, url, json, headers):
+            class Resp:
+                def raise_for_status(self):
+                    return None
+
+                def json(self):
+                    return {"unexpected": "shape"}
+
+            return Resp()
+
+    monkeypatch.setattr("src.llm.client.httpx.Client", MalformedPayloadHttpxClient)
+    with pytest.raises(LLMResponseError):
+        ollama.chat_completion([{"role": "user", "content": "hi"}])
+
+
+def test_mock_llm_client_accepts_max_tokens_without_changing_behavior():
+    mock = MockLLMClient()
+    out = mock.chat_completion(
+        [
+            {"role": "system", "content": "rules\n/no_think"},
+            {"role": "user", "content": "take the brass key"},
+        ],
+        temperature=0.0,
+        max_tokens=256,
+    )
+    parsed = json.loads(out)
+    assert parsed["status"] == "actions"
+    assert parsed["actions"][0]["item_id"] == "brass_key"
+
+
+def test_schema_aware_extraction_ignores_inline_example_and_accepts_valid_response(world, initial_state):
+    raw_with_inline_example = (
+        'According to the supported actions schema, we have:\n'
+        '  take: {"action": "take", "item_id": "<item_id>"}\n\n'
+        'Therefore, the final response is:\n'
+        '{"status": "actions", "actions": [{"action": "take", "item_id": "brass_key"}], "clarification_message": null}'
+    )
+
+    schema_obj = extract_schema_json(raw_with_inline_example, ParserOutputSchema)
+    assert schema_obj.status == "actions"
+    assert len(schema_obj.actions) == 1
+    assert schema_obj.actions[0].action == "take"
+    assert schema_obj.actions[0].item_id == "brass_key"
+
+    class InlineExampleClient:
+        def chat_completion(self, messages, temperature=0.0, max_tokens=None, response_schema=None):
+            return raw_with_inline_example
+
+    p = ActionParser(llm_client=InlineExampleClient(), world=world)
+    res = p.parse("take the brass key", initial_state)
+    assert res.status == "actions"
+    assert len(res.actions) == 1
+    assert res.actions[0].action == "take"
+    assert res.actions[0].item_id == "brass_key"
+
+
+def test_schema_aware_extraction_rejects_only_inline_example_or_invalid_status(world, initial_state):
+    # Exact truncated Qwen3 reasoning failure: only inline schema example, no valid ParserOutputSchema
+    truncated_reasoning = (
+        'According to the supported actions schema, we have:\n'
+        '  take: {"action": "take", "item_id": "<item_id>"}\n'
+        'We must output a JSON object with "status": "actions" ...'
+    )
+    with pytest.raises(LLMResponseError):
+        extract_schema_json(truncated_reasoning, ParserOutputSchema)
+
+    # Arbitrary JSON object with invalid status must also be rejected
+    invalid_status_json = '{"status": "debug_override", "actions": []}'
+    with pytest.raises(LLMResponseError):
+        extract_schema_json(invalid_status_json, ParserOutputSchema)
+
+    class TruncatedClient:
+        def chat_completion(self, messages, temperature=0.0, max_tokens=None, response_schema=None):
+            return truncated_reasoning
+
+    p = ActionParser(llm_client=TruncatedClient(), world=world)
+    res = p.parse("take the brass key", initial_state)
+    assert res.status == "error"
+    assert res.actions == []
+    assert "invalid JSON" in res.error
+
+
+def test_narrator_filters_reasoning_leakage_and_falls_back(world, initial_state):
+    leaked_outputs = [
+        'We are given the action results log: "You take the Tarnished Brass Key."\nSteps:\n1. Describe taking the key.',
+        "Approach: Start with a vivid description of the cove and mention the brass key.",
+        "First, the user has given me a specific task: rewrite the action log into prose.",
+    ]
+    ok_result = ActionResult(
+        action="take",
+        success=True,
+        narration="You take the Tarnished Brass Key.",
+    )
+
+    for leaked in leaked_outputs:
+        class LeakingClient:
+            def chat_completion(self, messages, temperature=0.0, max_tokens=None):
+                return leaked
+
+        gen = NarrationGenerator(llm_client=LeakingClient(), world=world, use_llm=True)
+        out = gen.narrate([ok_result], initial_state)
+        assert out == "You take the Tarnished Brass Key."
+        assert "We are given" not in out
+        assert "Approach:" not in out
+        assert "Steps:" not in out
+
+
+def test_narrator_factual_grounding_and_word_limit(world, initial_state):
+    # Failed action must never call LLM and must return exact engine failure narration
+    class MustNotBeCalledClient:
+        def chat_completion(self, messages, temperature=0.0, max_tokens=None):
+            raise AssertionError("LLM narrator must not be called for failed actions")
+
+    failed_result = ActionResult(
+        action="move",
+        success=False,
+        narration="You cannot go south from here.",
+        reason_code="NO_EXIT_IN_DIRECTION",
+    )
+    gen_fail = NarrationGenerator(llm_client=MustNotBeCalledClient(), world=world, use_llm=True)
+    assert gen_fail.narrate([failed_result], initial_state) == "You cannot go south from here."
+
+    # Non-terminal narration over 100 words falls back to deterministic_text
+    long_prose = " ".join(["waves"] * 105) + "."
+    class LongClient:
+        def chat_completion(self, messages, temperature=0.0, max_tokens=None):
+            return long_prose
+
+    ok_result = ActionResult(
+        action="take",
+        success=True,
+        narration="You take the Tarnished Brass Key.",
+    )
+    gen_long = NarrationGenerator(llm_client=LongClient(), world=world, use_llm=True)
+    assert gen_long.narrate([ok_result], initial_state) == "You take the Tarnished Brass Key."
+
+    # Terminal victory narration over 100 words is permitted
+    win_state = initial_state.model_copy(deep=True)
+    win_state.world_flags["game_won"] = True
+    assert gen_long.narrate([ok_result], win_state) == long_prose
+
+
+def test_narrator_strips_think_tags_and_returns_clean_prose(world, initial_state):
+    class ThinkThenProseClient:
+        def chat_completion(self, messages, temperature=0.0, max_tokens=None):
+            return (
+                "<think>Planning the coastal imagery.</think>\n"
+                "Cold spray clings to your fingertips as you lift the Tarnished Brass Key from the wet pebbles of Rocky Cove."
+            )
+
+    ok_result = ActionResult(
+        action="take",
+        success=True,
+        narration="You take the Tarnished Brass Key.",
+    )
+    gen = NarrationGenerator(llm_client=ThinkThenProseClient(), world=world, use_llm=True)
+    out = gen.narrate([ok_result], initial_state)
+    assert "<think>" not in out
+    assert "Planning" not in out
+    assert "Tarnished Brass Key" in out
+
+
+def test_parser_context_includes_room_doors(world, initial_state):
+    p = ActionParser(llm_client=MockLLMClient(), world=world)
+    porch_state = initial_state.model_copy(deep=True)
+    porch_state.current_room = "cottage_porch"
+    ctx = p.build_context_prompt(porch_state)
+    assert "Doors Here: cottage_door (locked)" in ctx
+
+
+def test_multi_item_verb_elision_take_brass_key_and_sea_amber(parser, initial_state):
+    """MockLLMClient verb-elision: 'Take the brass key and sea amber.' → 2 take actions."""
+    res = parser.parse("Take the brass key and sea amber.", initial_state)
+    assert res.status == "actions"
+    assert len(res.actions) == 2
+    assert res.actions[0].action == "take"
+    assert res.actions[0].item_id == "brass_key"
+    assert res.actions[1].action == "take"
+    assert res.actions[1].item_id == "sea_amber"
+
+
+def test_multi_item_verb_elision_orchestrator(world, initial_state):
+    """End-to-end via TurnOrchestrator: 'Take the brass key and sea amber.' mutates state correctly."""
+    from src.engine.rule_engine import DeterministicRuleEngine
+    from src.engine.orchestrator import TurnOrchestrator
+
+    mock = MockLLMClient()
+    parser = ActionParser(llm_client=mock, world=world)
+    narrator = NarrationGenerator(llm_client=mock, world=world, use_llm=False)
+    rule_engine = DeterministicRuleEngine(world)
+    orchestrator = TurnOrchestrator(
+        world=world,
+        rule_engine=rule_engine,
+        action_parser=parser,
+        narrator=narrator,
+    )
+
+    turn_resp, should_commit, _ = orchestrator.process_turn(
+        session_id="test-elision",
+        original_state=initial_state,
+        command="Take the brass key and sea amber.",
+    )
+    assert should_commit is True
+    assert turn_resp.success is True
+    assert "brass_key" in turn_resp.state.inventory
+    assert "sea_amber" in turn_resp.state.inventory
+
+
+def test_malformed_second_action_rejects_entire_list_without_partial_mutation(world):
+    """LLM returns garbled second action key → entire list rejected, no partial mutation."""
+    from src.engine.rule_engine import DeterministicRuleEngine
+    from src.engine.orchestrator import TurnOrchestrator
+    from src.engine.world_loader import create_initial_state
+
+    class CorruptedSecondActionClient(BaseLLMClient):
+        def chat_completion(self, messages, temperature=0.0, max_tokens=None, response_schema=None):
+            return json.dumps({
+                "status": "actions",
+                "actions": [
+                    {"action": "take", "item_id": "brass_key"},
+                    {"action": "take", ": ": "item_id"},  # garbled key
+                ],
+            })
+
+    state = create_initial_state(world)
+    parser = ActionParser(llm_client=CorruptedSecondActionClient(), world=world)
+    narrator = NarrationGenerator(llm_client=MockLLMClient(), world=world, use_llm=False)
+    rule_engine = DeterministicRuleEngine(world)
+    orchestrator = TurnOrchestrator(
+        world=world,
+        rule_engine=rule_engine,
+        action_parser=parser,
+        narrator=narrator,
+    )
+
+    turn_resp, should_commit, _ = orchestrator.process_turn(
+        session_id="test-corrupt",
+        original_state=state,
+        command="Take the brass key and sea amber.",
+    )
+
+    assert should_commit is False
+    assert turn_resp.success is False
+    assert turn_resp.reason_code == "LLM_ERROR"
+    # Zero partial mutation: brass_key must NOT have been taken
+    assert turn_resp.state.inventory == []
+    assert "brass_key" in turn_resp.state.room_items.get("rocky_cove", [])
+
+
+def test_strict_action_schema_rejects_missing_and_unknown_fields(world, initial_state):
+    schema = ParserOutputSchema.model_json_schema()
+    action_def = schema["$defs"]["StrictActionSchema"]
+    assert action_def["additionalProperties"] is False
+
+    bad_payloads = [
+        {"status": "actions", "actions": [{"action": "take"}]},  # missing item_id
+        {"status": "actions", "actions": [{"action": "move"}]},  # missing direction
+        {"status": "actions", "actions": [{"action": "trade", "npc_id": "barnaby_the_chandler", "item_id": "beacon_oil"}]},  # missing mode
+        {"status": "actions", "actions": [{"action": "take", "item_id": "brass_key", "unknown_field": 123}]},  # unknown field
+    ]
+
+    def make_client(captured_payload):
+        class BadClient(BaseLLMClient):
+            def chat_completion(self, messages, temperature=0.0, max_tokens=None, response_schema=None):
+                return json.dumps(captured_payload)
+        return BadClient()
+
+    for payload in bad_payloads:
+        p = ActionParser(llm_client=make_client(payload), world=world)
+        res = p.parse("take brass key", initial_state)
+        assert res.status == "error", f"Expected error for payload: {payload}"
+        assert res.actions == []

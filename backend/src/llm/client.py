@@ -2,9 +2,12 @@
 
 import re
 import json
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Type, TypeVar
 import httpx
+from pydantic import BaseModel, ValidationError
 from src.llm.config import LLMSettings
+
+TModel = TypeVar("TModel", bound=BaseModel)
 
 
 class LLMError(Exception):
@@ -33,30 +36,94 @@ def strip_thinking_tags(text: str) -> str:
         return ""
     # Strip <think>...</think> content across single or multiple lines
     cleaned = re.sub(r"<think>[\s\S]*?</think>", "", text, flags=re.IGNORECASE).strip()
+    # Handle orphan closing </think> tag if opening tag was omitted
+    if "</think>" in cleaned.lower():
+        cleaned = re.split(r"</think>", cleaned, maxsplit=1, flags=re.IGNORECASE)[-1].strip()
     return cleaned
 
 
 def extract_json_block(text: str) -> str:
-    """Extracts JSON string from markdown fences if present, otherwise returns stripped text."""
+    """Extracts a JSON object from markdown fences or surrounding reasoning text."""
     cleaned = strip_thinking_tags(text).strip()
     # Match ```json ... ``` or ``` ... ```
     match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", cleaned)
     if match:
-        return match.group(1).strip()
+        cleaned = match.group(1).strip()
+
+    # If the model included leading/trailing prose around a JSON object, safely
+    # extract the first balanced JSON object using JSONDecoder.raw_decode.
+    decoder = json.JSONDecoder()
+    for idx, ch in enumerate(cleaned):
+        if ch == "{":
+            try:
+                _, end_idx = decoder.raw_decode(cleaned, idx)
+                return cleaned[idx:end_idx]
+            except json.JSONDecodeError:
+                continue
     return cleaned
+
+
+def extract_schema_json(text: str, schema: Type[TModel]) -> TModel:
+    """Extracts and validates a JSON object matching `schema` from model output.
+
+    Scans fenced blocks and all balanced JSON objects in the cleaned text,
+    ignoring inline examples or unrelated objects that do not conform to `schema`.
+    Raises LLMResponseError if no valid candidate exists.
+    """
+    cleaned = strip_thinking_tags(text).strip()
+    search_regions: List[str] = []
+
+    # Check any fenced blocks first, then fall back to the full cleaned text
+    for match in re.finditer(r"```(?:json)?\s*([\s\S]*?)\s*```", cleaned):
+        search_regions.append(match.group(1).strip())
+    search_regions.append(cleaned)
+
+    decoder = json.JSONDecoder()
+    valid_candidates: List[TModel] = []
+
+    for region in search_regions:
+        idx = 0
+        while idx < len(region):
+            brace_idx = region.find("{", idx)
+            if brace_idx == -1:
+                break
+            try:
+                obj, end_idx = decoder.raw_decode(region, brace_idx)
+                idx = end_idx
+            except json.JSONDecodeError:
+                idx = brace_idx + 1
+                continue
+
+            if isinstance(obj, dict):
+                try:
+                    valid_candidates.append(schema.model_validate(obj))
+                except ValidationError:
+                    continue
+
+    if valid_candidates:
+        # Prefer the final valid schema-conforming object if reasoning preceded it
+        return valid_candidates[-1]
+
+    raise LLMResponseError(
+        f"Model returned invalid JSON output matching {schema.__name__}: {cleaned[:100]}"
+    )
 
 
 class BaseLLMClient:
     """Abstract interface for LLM clients."""
 
     def chat_completion(
-        self, messages: List[Dict[str, str]], temperature: float = 0.0
+        self,
+        messages: List[Dict[str, str]],
+        temperature: float = 0.0,
+        max_tokens: Optional[int] = None,
+        response_schema: Optional[Dict[str, Any]] = None,
     ) -> str:
         raise NotImplementedError
 
 
 class OllamaClient(BaseLLMClient):
-    """Connects to a local Ollama instance running an OpenAI-compatible API."""
+    """Connects to a local Ollama instance using its native /api/chat endpoint."""
 
     def __init__(self, settings: LLMSettings):
         self.settings = settings
@@ -65,20 +132,41 @@ class OllamaClient(BaseLLMClient):
         self.timeout = settings.timeout
         self.api_key = settings.api_key
 
+    def _native_chat_url(self) -> str:
+        base = self.base_url
+        if base.endswith("/v1"):
+            base = base[:-3]
+        elif base.endswith("/api"):
+            base = base[:-4]
+        return f"{base}/api/chat"
+
     def chat_completion(
-        self, messages: List[Dict[str, str]], temperature: float = 0.0
+        self,
+        messages: List[Dict[str, str]],
+        temperature: float = 0.0,
+        max_tokens: Optional[int] = None,
+        response_schema: Optional[Dict[str, Any]] = None,
     ) -> str:
-        url = f"{self.base_url}/chat/completions"
+        url = self._native_chat_url()
         headers = {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {self.api_key}",
         }
-        payload = {
+        options: Dict[str, Any] = {
+            "temperature": temperature,
+        }
+        if max_tokens is not None:
+            options["num_predict"] = max_tokens
+
+        payload: Dict[str, Any] = {
             "model": self.model,
             "messages": messages,
-            "temperature": temperature,
+            "think": False,
             "stream": False,
+            "options": options,
         }
+        if response_schema is not None:
+            payload["format"] = response_schema
 
         try:
             with httpx.Client(timeout=self.timeout) as client:
@@ -101,9 +189,11 @@ class OllamaClient(BaseLLMClient):
             raise LLMResponseError(f"Unexpected error communicating with LLM: {str(exc)}") from exc
 
         try:
-            raw_content = data["choices"][0]["message"]["content"]
+            raw_content = data["message"]["content"]
+            if not isinstance(raw_content, str):
+                raise TypeError("message.content must be a string")
             return strip_thinking_tags(raw_content)
-        except (KeyError, IndexError) as exc:
+        except (KeyError, TypeError) as exc:
             raise LLMResponseError(f"Malformed response payload from LLM: {data}") from exc
 
 
@@ -118,7 +208,11 @@ class MockLLMClient(BaseLLMClient):
         self.simulate_thinking = False
 
     def chat_completion(
-        self, messages: List[Dict[str, str]], temperature: float = 0.0
+        self,
+        messages: List[Dict[str, str]],
+        temperature: float = 0.0,
+        max_tokens: Optional[int] = None,
+        response_schema: Optional[Dict[str, Any]] = None,
     ) -> str:
         if self.force_timeout:
             raise LLMTimeoutError("Mock timeout: model call timed out after 15.0s.")
@@ -217,7 +311,7 @@ class MockLLMClient(BaseLLMClient):
         }
 
         for raw_clause in clauses:
-            clause = raw_clause.strip()
+            clause = raw_clause.strip().rstrip(".!?").strip()
             if not clause:
                 continue
 
@@ -322,5 +416,14 @@ class MockLLMClient(BaseLLMClient):
             if c_lower in ("inventory", "i", "inv", "check pockets", "check bag", "check inventory"):
                 actions.append({"action": "inventory"})
                 continue
+
+            # 9. VERB ELISION FOR MULTI-ITEM TAKE / DROP (e.g. "Take the brass key and sea amber.")
+            if actions and actions[-1].get("action") in ("take", "drop"):
+                elided_target = re.sub(r"^(?:the|a|an)\s+", "", c_lower).strip()
+                if elided_target in item_aliases:
+                    actions.append(
+                        {"action": actions[-1]["action"], "item_id": item_aliases[elided_target]}
+                    )
+                    continue
 
         return actions
