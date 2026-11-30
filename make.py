@@ -3,6 +3,7 @@
 make.py — Build/test/eval runner for The Last Beacon (Windows-compatible Makefile substitute).
 
 Usage:
+    python make.py run           Start FastAPI server on port 8000 (UI at /)
     python make.py test          Run backend + frontend tests
     python make.py eval          Run the evaluation runner (Mock LLM)
     python make.py eval --live   Run evaluation runner with live Ollama
@@ -96,11 +97,34 @@ def cmd_lint():
     print("\n[OK] All imports successful.")
 
 
+def cmd_run():
+    """Start the FastAPI backend (and production SPA if built) on port 8000."""
+    print("=" * 60)
+    print("STARTING THE LAST BEACON SERVER (http://127.0.0.1:8000)")
+    print("=" * 60)
+    run(
+        [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "src.api.app:app",
+            "--app-dir",
+            str(BACKEND_DIR),
+            "--host",
+            "0.0.0.0",
+            "--port",
+            "8000",
+        ],
+        cwd=ROOT,
+    )
+
+
 def cmd_help():
     print(__doc__)
 
 
 COMMANDS = {
+    "run": cmd_run,
     "test": cmd_test,
     "build": cmd_build,
     "lint": cmd_lint,

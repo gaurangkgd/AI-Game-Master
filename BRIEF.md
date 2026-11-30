@@ -1,30 +1,27 @@
 # Project Brief — The Last Beacon
 
-## Overview
-*The Last Beacon* is a deterministic, LLM-assisted text adventure game set in a storm-swept coastal lighthouse complex. A local `qwen3:4b` model (via Ollama) translates natural-language player commands into strictly typed actions and narrates successful outcomes, while a deterministic Python rule engine enforces all game mechanics, state invariants, and SQLite persistence.
+## Who the Player Is & What Makes the Game Fun and Fair
+- **The Player:** A lone traveler stranded on Stormwatch Bluff during a fierce coastal gale, tasked with exploring the headland, trading salvage with Barnaby the Chandler, unlocking sealed doors, and relighting the extinguished lighthouse beacon.
+- **Fun:** Atmospheric prose narration, multi-step environmental puzzles (cleaning the lens, fueling the reservoir, striking the flint in order), and a moody stormy coastal UI with animated lighthouse beam, rain, and ocean waves.
+- **Fair:** Every rule in `RULES.md` is deterministic and enforced in Python code (`backend/src/engine/rule_engine.py`), never by the LLM. Inventory capacity (`5`), coin math, item conservation, door locks, and hazards are transparent, state is visible at a glance, and failed LLM/rule calls never corrupt or half-mutate saved progress.
 
-## Verified Test & Evaluation Results
-- **Automated Test Suite (`python make.py test`):**
-  - Backend (Pytest): **122 / 122 passed**
-  - Frontend (Vitest): **5 / 5 passed**
-- **Mock Evaluation (`python make.py eval`, saved in `eval_results.json` under `"mock"`):**
-  - Parser Accuracy (Mock): **25 / 25 (100.0%)**
-  - Rule Engine Correctness: **12 / 12 (100.0%)**
-  - Walkthrough (Direct & Mock Parser): **25 / 25 steps, `game_won=True`**
-  - 60-Turn Long Session (Mock): **59 / 60 actions, `game_won=True`, 0 invariant violations**
-  - Hardening (Mock): **12 / 12 (100.0%)**
+## What We Built (From Scratch — No Starter Kit Provided)
+- **Original World & Rules:** `world/world.yaml` (6 interconnected locations, 2 locked doors, 12 items, NPC Barnaby the Chandler, and beacon restoration sequence) and `RULES.md`, plus `eval/sample_sessions.jsonl` and `eval/walkthrough.txt`.
+- **Backend & Persistence:** FastAPI (`/api/health`, `/api/new`, `/api/turn`), `TurnOrchestrator` (copy-before-execution), deterministic `DeterministicRuleEngine`, and SQLite persistence (`sessions` + `turn_logs`).
+- **Local LLM Integration:** `OllamaClient` (`qwen3:4b`, `think: false`, per-action discriminated union schema, `LLM_TIMEOUT=30.0`), `NarrationGenerator` with reasoning-leakage filter, and `MockLLMClient` (`MOCK_LLM=1`) for offline play/testing.
+- **Frontend & Eval Suite:** React + Vite + Tailwind UI with debug panel, Save/Load, quick commands, and `eval/eval_runner.py` + `make.py` / `Makefile`.
 
-## Live Ollama `qwen3:4b` Verification & Latency
-- **Completed Live Frontend Playthrough:** Session `fdd8677e-9f74-40ab-930c-f63c81e6823f` (`game_over=True`, `game_won=True`, `current_room=lantern_room`), **25 natural-language turns** (**23 / 25** succeeded; 2 turns returned rule/clarification rejections before rephrasing).
-- **Live Turn Latency (from read-only `game_master.db` `turn_logs` for the 25-turn winning session):**
-  - `min`: `6,727.1 ms`
-  - `p50` (median): `13,747.2 ms`
-  - `p90`: `14,408.9 ms` (nearest-rank) / `14,482.0 ms` (linear interpolation)
-  - `max`: `14,824.0 ms`
-  - `mean`: `12,859.0 ms`
-  - Final winning frontend turn: `14,030.8 ms` backend (`14,073 ms` displayed in UI).
-- **Targeted Live Probes (`qwen3:4b`):** Verified `"Take the brass key and sea amber."`, `"Trade Barnaby the silver locket sell."`, and `"Sell the silver locket to Barnaby."` parse cleanly into complete schema-valid actions.
+## What We Cut & Why
+- **Combat, multiplayer, user accounts, and cloud deployment:** Cut to keep scope focused on deterministic rule enforcement, schema-safe 4B parsing, and rock-solid state invariants.
+- **Audio / thunder sound effects:** Kept out by default to avoid browser autoplay issues and keep dependencies minimal.
+- **Automated 60-turn live Ollama loop in CI:** Kept `make eval` in deterministic `MOCK_LLM=1` mode by default so evaluations run in <2s anywhere, supplementing with a real 25-turn live `qwen3:4b` playthrough and targeted live probes.
 
-## Remaining Limitations & Submission Status
-- Automated evaluation (`make.py eval`) covers mock mode only; live `qwen3:4b` latency is ~13–14.8s/turn on local hardware.
-- **Missing Requirement:** No demo video file is present in the repository (must be recorded separately by the author if required for submission).
+## Verified Results
+- **Tests (`make test` / `python make.py test`):** **122+ backend pytest** + **5 frontend Vitest** passing.
+- **Mock Eval (`make eval` / `python make.py eval`):** Parser **25/25 (100%)**, Rule Engine **12/12 (100%)**, Walkthrough **25/25 (`game_won=True`)**, 60-Turn Session **59/60 actions, 0 invariant violations**, Hardening **12/12 (100%)**.
+- **Live `qwen3:4b` Playthrough (`fdd8677e-9f74-40ab-930c-f63c81e6823f`):** 25 NL turns (`game_won=True`, 23/25 succeeded), SQLite turn latency `p50 = 13,747.2 ms`, `p90 = 14,408.9 ms` (nearest-rank), final frontend turn `14,073 ms`.
+
+## What We Would Do Next
+- Add an optional `eval --live` latency & accuracy report directly merged into `eval_results.json`.
+- Add retry-with-validation-feedback when a 4B model emits `clarification` or malformed JSON, and stream narration tokens via SSE (`FR-16`).
+- Record and attach the <=3-minute demo video and screenshots to `README.md`.

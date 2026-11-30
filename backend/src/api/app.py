@@ -2,8 +2,8 @@
 
 from pathlib import Path
 from typing import Optional
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from src.models.world import World
 from src.engine.world_loader import load_world
@@ -52,6 +52,13 @@ def create_app(
         version=world.meta.version,
         description=world.meta.description,
     )
+
+    @app.exception_handler(HTTPException)
+    def http_exception_handler(_request: Request, exc: HTTPException):
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"detail": exc.detail, "error": exc.detail},
+        )
 
     session_manager = SessionManager(session_factory=session_factory)
     api_router = create_api_router(

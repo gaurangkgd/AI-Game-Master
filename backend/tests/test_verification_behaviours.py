@@ -159,6 +159,7 @@ def test_direct_structured_and_natural_language_compatibility(client):
         "actions_executed",
         "error",
         "reason_code",
+        "needs_clarification",
         "state",
         "narration",
         "game_over",

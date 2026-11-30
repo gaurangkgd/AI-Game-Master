@@ -26,6 +26,7 @@ class ActionResult(BaseModel):
 class TurnRequest(BaseModel):
     session_id: Optional[str] = None
     command: Optional[str] = None
+    input: Optional[str] = None
     actions: Optional[List[Action]] = None
 
 
@@ -35,6 +36,7 @@ class TurnResponse(BaseModel):
     actions_executed: List[ActionResult] = Field(default_factory=list)
     error: Optional[str] = None
     reason_code: Optional[str] = None
+    needs_clarification: bool = False
     state: GameState
     narration: str
     game_over: bool = False
@@ -54,6 +56,7 @@ class NewGameResponse(BaseModel):
 
 
 class HealthResponse(BaseModel):
+    ok: bool = True
     status: str
     title: str
     version: str

@@ -68,3 +68,31 @@ def test_api_turn_invalid_session(client):
 def test_api_turn_missing_session_id(client):
     resp = client.post("/api/turn", json={"command": "look"})
     assert resp.status_code == 400
+    assert "error" in resp.json()
+
+
+def test_api_brief_section8_compatibility_fields(client):
+    health = client.get("/api/health")
+    assert health.status_code == 200
+    assert health.json()["ok"] is True
+
+    new_resp = client.post("/api/new", json={}).json()
+    sid = new_resp["session_id"]
+
+    # Accepts 'input' alias in addition to 'command'
+    turn_resp = client.post("/api/turn", json={"session_id": sid, "input": "take the brass key"})
+    assert turn_resp.status_code == 200
+    data = turn_resp.json()
+    assert data["success"] is True
+    assert data["needs_clarification"] is False
+    assert "brass_key" in data["state"]["inventory"]
+
+    # Clarification sets needs_clarification=True
+    clar_resp = client.post("/api/turn", json={"session_id": sid, "input": "what should i do"})
+    assert clar_resp.status_code == 200
+    assert clar_resp.json()["needs_clarification"] is True
+
+    # Unknown session includes 'error' alongside 'detail'
+    missing = client.post("/api/turn", json={"session_id": "missing-id", "input": "look"})
+    assert missing.status_code == 404
+    assert "error" in missing.json() and "detail" in missing.json()

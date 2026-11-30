@@ -38,6 +38,7 @@ def create_api_router(
     @router.get("/health", response_model=HealthResponse)
     def health_check():
         return HealthResponse(
+            ok=True,
             status="healthy",
             title=world.meta.title,
             version=world.meta.version,
@@ -78,12 +79,14 @@ def create_api_router(
                 detail=f"Session '{request.session_id}' not found. Please start a new game via POST /api/new.",
             )
 
+        command_text = request.command if request.command is not None else request.input
+
         start_time = time.perf_counter()
         try:
             turn_response, should_commit, parsed_actions = orchestrator.process_turn(
                 session_id=request.session_id,
                 original_state=state,
-                command=request.command,
+                command=command_text,
                 actions=request.actions,
             )
         except LLMError as exc:
@@ -93,12 +96,13 @@ def create_api_router(
                 status_code=500, detail=f"Internal orchestration error: {str(exc)}"
             ) from exc
 
+        turn_response.needs_clarification = turn_response.reason_code == "AMBIGUOUS_COMMAND"
         elapsed_ms = round((time.perf_counter() - start_time) * 1000.0, 3)
 
         if should_commit:
             player_input = (
-                request.command
-                if request.command is not None
+                command_text
+                if command_text is not None
                 else json.dumps([a.model_dump(mode="json") for a in (request.actions or [])])
             )
             try:

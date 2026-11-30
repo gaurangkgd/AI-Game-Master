@@ -141,7 +141,7 @@ def test_api_contracts_and_error_status_codes(client):
     # Health
     h = client.get("/api/health")
     assert h.status_code == 200
-    assert set(h.json().keys()) == {"status", "title", "version"}
+    assert set(h.json().keys()) == {"ok", "status", "title", "version"}
 
     # New game
     n = client.post("/api/new", json={})

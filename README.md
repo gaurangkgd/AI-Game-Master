@@ -2,53 +2,18 @@
 
 An atmospheric coastal lighthouse text adventure powered by a deterministic Python/FastAPI rule engine, SQLite persistence, local Ollama (`qwen3:4b`) LLM parsing & narration, and a React + Vite + Tailwind CSS frontend.
 
-## Development Setup
-
-### 1. Backend (FastAPI)
-
-Create and activate a Python virtual environment, install dependencies, and copy `.env.example` to `.env`:
+## Quick Start (5 Commands or Fewer)
 
 ```bash
 cp .env.example .env
-pip install -r requirements.txt  # or install fastapi, uvicorn, pydantic, pyyaml, httpx, sqlalchemy, pytest
-```
-
-Run the FastAPI backend from the project root:
-
-```bash
-python -m uvicorn src.api.app:app --app-dir backend --reload --host 127.0.0.1 --port 8000
-```
-
-> **Note:** Set `MOCK_LLM=1` in `.env` (the default in `.env.example`) to run without a live Ollama server, or set `MOCK_LLM=0` with Ollama running `qwen3:4b` (`LLM_TIMEOUT=30.0`).
-
-### 2. Frontend (React + Vite + Tailwind CSS)
-
-In a separate terminal:
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Vite runs at `http://localhost:5173` and proxies `/api/*` requests to `http://127.0.0.1:8000`.
-
-## Production Build & Single-Server Deployment
-
-Build the production frontend bundle into `frontend/dist/`:
-
-```bash
-cd frontend
-npm run build
-```
-
-Then launch FastAPI from the **project root** (`PeopleHum/`). FastAPI automatically detects `frontend/dist/`, serves the SPA at `/`, serves static assets under `/assets/`, and keeps all API endpoints under `/api/`:
-
-```bash
-python -m uvicorn src.api.app:app --app-dir backend --host 0.0.0.0 --port 8000
+pip install -r requirements.txt
+cd frontend && npm install && npm run build && cd ..
+python make.py run   # or: make run
 ```
 
 Open `http://127.0.0.1:8000` in your browser.
+
+> **Note:** `MOCK_LLM=1` is the default in `.env.example` so the app runs with no local model. Set `MOCK_LLM=0` in `.env` with Ollama running `qwen3:4b` (`LLM_TIMEOUT=30.0`) for live AI parsing and narration. No starter kit was provided; `world/world.yaml`, `RULES.md`, `eval/sample_sessions.jsonl`, and `eval/walkthrough.txt` were authored for this project.
 
 ## Running Tests & Evaluation
 
