@@ -2,7 +2,7 @@
 
 import copy
 import json
-from typing import List, Dict
+from typing import List, Dict, Optional
 from fastapi.testclient import TestClient
 
 from src.llm.config import LLMSettings
@@ -17,7 +17,11 @@ class UnexpectedNarrationCrashClient(BaseLLMClient):
         self.calls = 0
 
     def chat_completion(
-        self, messages: List[Dict[str, str]], temperature: float = 0.0
+        self,
+        messages: List[Dict[str, str]],
+        temperature: float = 0.0,
+        max_tokens: Optional[int] = None,
+        response_schema=None,
     ) -> str:
         self.calls += 1
         if self.calls == 1:
@@ -36,7 +40,11 @@ class CountingClient(BaseLLMClient):
         self.calls = 0
 
     def chat_completion(
-        self, messages: List[Dict[str, str]], temperature: float = 0.0
+        self,
+        messages: List[Dict[str, str]],
+        temperature: float = 0.0,
+        max_tokens: Optional[int] = None,
+        response_schema=None,
     ) -> str:
         self.calls += 1
         return json.dumps({
@@ -104,7 +112,7 @@ def test_narration_failure_returns_503_and_preserves_state():
             self.calls = 0
             self.exc = exc
 
-        def chat_completion(self, messages, temperature=0.0):
+        def chat_completion(self, messages, temperature=0.0, max_tokens=None, response_schema=None):
             self.calls += 1
             if self.calls == 1:
                 return json.dumps({

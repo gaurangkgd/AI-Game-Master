@@ -2,7 +2,7 @@
 
 import copy
 import json
-from typing import List, Dict
+from typing import List, Dict, Optional
 from fastapi.testclient import TestClient
 
 from src.llm.config import LLMSettings
@@ -19,7 +19,11 @@ class ParseSucceedsNarrationFailsOrSucceedsClient(BaseLLMClient):
         self.narration_text = narration_text
 
     def chat_completion(
-        self, messages: List[Dict[str, str]], temperature: float = 0.0
+        self,
+        messages: List[Dict[str, str]],
+        temperature: float = 0.0,
+        max_tokens: Optional[int] = None,
+        response_schema=None,
     ) -> str:
         self.call_count += 1
         if self.call_count == 1:

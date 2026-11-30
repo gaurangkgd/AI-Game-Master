@@ -28,12 +28,260 @@
 
 /* Atmospheric coastal stormy sea & warm lantern backdrop */
 .coastal-backdrop {
-  background-color: #07101c;
+  background-color: #050c17;
+  background-image: linear-gradient(180deg, #040a14 0%, #09182b 58%, #06111e 100%);
+}
+
+/* Storm sky & layered environment */
+.storm-sky {
+  background:
+    radial-gradient(ellipse 65% 45% at 14% 26%, rgba(245, 158, 11, 0.08), transparent 65%),
+    radial-gradient(ellipse 75% 55% at 78% 18%, rgba(30, 74, 102, 0.22), transparent 65%),
+    linear-gradient(180deg, #030812 0%, #081526 52%, #0c2036 80%, #071321 100%);
+}
+
+.storm-lightning-env {
+  background:
+    radial-gradient(ellipse 75% 55% at 62% 20%, rgba(224, 242, 254, 0.72), transparent 68%),
+    radial-gradient(ellipse 85% 45% at 50% 85%, rgba(186, 230, 253, 0.28), transparent 70%),
+    linear-gradient(180deg, rgba(186, 230, 253, 0.25) 0%, rgba(125, 211, 252, 0.08) 100%);
+  will-change: opacity;
+}
+
+.storm-clouds-far {
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(245, 158, 11, 0.12), transparent 65%),
-    radial-gradient(ellipse 65% 55% at 85% 15%, rgba(45, 122, 132, 0.16), transparent 60%),
-    radial-gradient(ellipse 70% 60% at 15% 90%, rgba(16, 48, 72, 0.45), transparent 65%),
-    linear-gradient(180deg, #07101c 0%, #0b1829 55%, #08121f 100%);
+    radial-gradient(ellipse 38% 45% at 22% 28%, rgba(15, 31, 52, 0.85), transparent 72%),
+    radial-gradient(ellipse 46% 52% at 64% 22%, rgba(12, 27, 46, 0.9), transparent 75%),
+    radial-gradient(ellipse 34% 40% at 90% 34%, rgba(18, 38, 62, 0.8), transparent 70%);
+  animation: cloudDriftSlow 44s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.storm-clouds-near {
+  background-image:
+    radial-gradient(ellipse 42% 46% at 32% 40%, rgba(9, 21, 37, 0.78), transparent 72%),
+    radial-gradient(ellipse 44% 50% at 78% 36%, rgba(8, 19, 34, 0.82), transparent 75%);
+  animation: cloudDriftFast 30s ease-in-out infinite alternate-reverse;
+  will-change: transform;
+}
+
+/* 3-depth diagonal heavy rain using lightweight SVG raindrop tiles */
+.storm-rain-far {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='120' viewBox='0 0 90 120'%3E%3Cg stroke='%23bae6fd' stroke-opacity='0.45' stroke-width='1' stroke-linecap='round'%3E%3Cline x1='14' y1='8' x2='7' y2='28'/%3E%3Cline x1='52' y1='42' x2='45' y2='62'/%3E%3Cline x1='78' y1='76' x2='71' y2='96'/%3E%3Cline x1='30' y1='88' x2='23' y2='108'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 90px 120px;
+  animation: rainFallFar 1.25s linear infinite;
+  will-change: transform;
+}
+
+.storm-rain-mid {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='150' viewBox='0 0 110 150'%3E%3Cg stroke='%23e0f2fe' stroke-opacity='0.52' stroke-width='1.35' stroke-linecap='round'%3E%3Cline x1='22' y1='10' x2='10' y2='44'/%3E%3Cline x1='64' y1='52' x2='52' y2='86'/%3E%3Cline x1='96' y1='18' x2='84' y2='50'/%3E%3Cline x1='40' y1='102' x2='28' y2='136'/%3E%3Cline x1='84' y1='96' x2='72' y2='128'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 110px 150px;
+  animation: rainFallMid 0.78s linear infinite;
+  will-change: transform;
+}
+
+.storm-rain-near {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='180' viewBox='0 0 140 180'%3E%3Cg stroke='%23f0f9ff' stroke-opacity='0.58' stroke-width='1.75' stroke-linecap='round'%3E%3Cline x1='28' y1='12' x2='12' y2='60'/%3E%3Cline x1='92' y1='64' x2='76' y2='112'/%3E%3Cline x1='124' y1='22' x2='108' y2='68'/%3E%3Cline x1='54' y1='118' x2='38' y2='166'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 140px 180px;
+  animation: rainFallNear 0.52s linear infinite;
+  will-change: transform;
+}
+
+.storm-mist {
+  background:
+    radial-gradient(ellipse 55% 65% at 25% 70%, rgba(148, 163, 184, 0.16), transparent 70%),
+    radial-gradient(ellipse 65% 75% at 75% 65%, rgba(125, 211, 252, 0.11), transparent 72%);
+  animation: mistDrift 20s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+/* Lighthouse rotating golden beam aligned to SVG lantern center (98/220, 72/340) */
+.lighthouse-beam-pivot {
+  position: absolute;
+  left: 44.55%;
+  top: 21.18%;
+  width: 0;
+  height: 0;
+  z-index: 1;
+  animation: beamSweep 14s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.lighthouse-beam-cone {
+  position: absolute;
+  left: 0;
+  top: -150px;
+  width: min(88vw, 980px);
+  height: 300px;
+  transform-origin: 0% 50%;
+  clip-path: polygon(0% 48%, 100% 4%, 100% 96%, 0% 52%);
+  background: linear-gradient(
+    90deg,
+    rgba(253, 224, 71, 0.42) 0%,
+    rgba(251, 191, 36, 0.22) 22%,
+    rgba(245, 158, 11, 0.09) 55%,
+    rgba(245, 158, 11, 0) 100%
+  );
+}
+
+.lighthouse-beam-core {
+  position: absolute;
+  left: 0;
+  top: -42px;
+  width: min(68vw, 680px);
+  height: 84px;
+  transform-origin: 0% 50%;
+  clip-path: polygon(0% 44%, 100% 10%, 100% 90%, 0% 56%);
+  background: linear-gradient(
+    90deg,
+    rgba(254, 243, 199, 0.55) 0%,
+    rgba(251, 191, 36, 0.2) 35%,
+    rgba(245, 158, 11, 0) 100%
+  );
+}
+
+.lighthouse-beam-restored .lighthouse-beam-cone {
+  background: linear-gradient(
+    90deg,
+    rgba(254, 240, 138, 0.62) 0%,
+    rgba(251, 191, 36, 0.34) 26%,
+    rgba(245, 158, 11, 0.14) 60%,
+    rgba(245, 158, 11, 0) 100%
+  );
+}
+
+/* Ocean parallax wave motion & shoreline splashes */
+.ocean-wave-far {
+  animation: waveSlide 18s linear infinite;
+  will-change: transform;
+}
+
+.ocean-wave-mid {
+  animation: waveSlideSwell 12s linear infinite;
+  will-change: transform;
+}
+
+.ocean-wave-near {
+  animation: waveSlide 8.5s linear infinite;
+  will-change: transform;
+}
+
+.ocean-splash-left {
+  opacity: 0;
+  animation: seaSplash 6.5s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+.ocean-splash-right {
+  opacity: 0;
+  animation: seaSplash 8.2s ease-out 2.8s infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes beamSweep {
+  0% {
+    transform: rotate(-16deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+  100% {
+    transform: rotate(22deg);
+  }
+}
+
+@keyframes waveSlide {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes waveSlideSwell {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-25%, -4px, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes seaSplash {
+  0%,
+  58%,
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.85);
+  }
+  68% {
+    opacity: 0.95;
+    transform: translate3d(0, -4px, 0) scale(1.06);
+  }
+  82% {
+    opacity: 0.35;
+    transform: translate3d(-4px, 4px, 0) scale(1.12);
+  }
+}
+
+@keyframes cloudDriftSlow {
+  from {
+    transform: translate3d(-2%, 0, 0);
+  }
+  to {
+    transform: translate3d(3%, 0, 0);
+  }
+}
+
+@keyframes cloudDriftFast {
+  from {
+    transform: translate3d(2%, 0, 0);
+  }
+  to {
+    transform: translate3d(-3%, 0, 0);
+  }
+}
+
+@keyframes mistDrift {
+  0% {
+    transform: translate3d(-2%, 0, 0);
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(2.5%, -4px, 0);
+    opacity: 0.95;
+  }
+}
+
+@keyframes rainFallFar {
+  from {
+    transform: translate3d(18px, -120px, 0);
+  }
+  to {
+    transform: translate3d(-12px, 0, 0);
+  }
+}
+
+@keyframes rainFallMid {
+  from {
+    transform: translate3d(26px, -150px, 0);
+  }
+  to {
+    transform: translate3d(-16px, 0, 0);
+  }
+}
+
+@keyframes rainFallNear {
+  from {
+    transform: translate3d(36px, -180px, 0);
+  }
+  to {
+    transform: translate3d(-20px, 0, 0);
+  }
 }
 
 /* Subtle beacon glow pulse */
@@ -70,7 +318,20 @@
 
 @media (prefers-reduced-motion: reduce) {
   .animate-beacon,
-  .animate-entry {
+  .animate-entry,
+  .storm-lightning-env,
+  .storm-clouds-far,
+  .storm-clouds-near,
+  .storm-rain-far,
+  .storm-rain-mid,
+  .storm-rain-near,
+  .storm-mist,
+  .lighthouse-beam-pivot,
+  .ocean-wave-far,
+  .ocean-wave-mid,
+  .ocean-wave-near,
+  .ocean-splash-left,
+  .ocean-splash-right {
     animation: none !important;
   }
   * {

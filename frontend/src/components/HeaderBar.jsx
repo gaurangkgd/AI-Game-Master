@@ -25,7 +25,7 @@ export default function HeaderBar({
   };
 
   return (
-    <header className="border-b border-slate-700/60 bg-[#081322]/90 backdrop-blur-md">
+    <header className="border-b border-slate-400/15 bg-[#06111f]/70 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         {/* Brand & Current Room */}
         <div className="flex min-w-0 items-center gap-3">

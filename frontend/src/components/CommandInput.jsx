@@ -28,7 +28,7 @@ export default function CommandInput({
   };
 
   return (
-    <div className="border-t border-slate-700/60 bg-[#081322]/90 px-4 py-3 backdrop-blur-md sm:px-6 sm:py-4">
+    <div className="border-t border-slate-400/15 bg-[#06111f]/72 px-4 py-3 backdrop-blur-md sm:px-6 sm:py-4">
       <div className="mx-auto max-w-3xl">
         {/* Quick action chips */}
         <div

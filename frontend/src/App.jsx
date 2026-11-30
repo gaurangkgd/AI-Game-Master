@@ -6,6 +6,7 @@ import NarrationFeed from "./components/NarrationFeed";
 import CommandInput from "./components/CommandInput";
 import SaveLoadModal from "./components/SaveLoadModal";
 import DebugPanel from "./components/DebugPanel";
+import LighthouseScene from "./components/LighthouseScene";
 
 const ACTIVE_SESSION_KEY = "last_beacon_active_session";
 const SAVED_SLOTS_KEY = "last_beacon_saves";
@@ -303,65 +304,71 @@ export default function App() {
     document.getElementById("command-input")?.focus();
   };
 
+  const beaconRestored = Boolean(gameState?.world_flags?.beacon_restored || gameWon);
+
   return (
-    <div className="coastal-backdrop flex min-h-screen flex-col lg:h-screen lg:overflow-hidden">
-      <HeaderBar
-        title={gameTitle}
-        currentRoom={gameState?.current_room}
-        healthStatus={healthStatus}
-        isLoading={isLoading}
-        showDebug={showDebug}
-        onToggleDebug={() => setShowDebug((prev) => !prev)}
-        onNewGame={handleNewGame}
-        onOpenSaveLoad={() => {
-          setLoadError(null);
-          setSaveLoadOpen(true);
-        }}
-      />
+    <div className="coastal-backdrop relative flex min-h-screen flex-col lg:h-screen lg:overflow-hidden">
+      <LighthouseScene beaconRestored={beaconRestored} />
 
-      <main className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-4 p-3 sm:p-5 lg:grid lg:grid-cols-12 lg:items-stretch">
-        {/* Left/Top Status & Inventory Sidebar */}
-        <div className="coastal-scroll lg:col-span-3 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
-          <StatusSidebar gameState={gameState} onSelectItem={handleSelectItem} />
-        </div>
+      <div className="relative z-10 flex min-h-screen flex-col lg:h-screen lg:overflow-hidden">
+        <HeaderBar
+          title={gameTitle}
+          currentRoom={gameState?.current_room}
+          healthStatus={healthStatus}
+          isLoading={isLoading}
+          showDebug={showDebug}
+          onToggleDebug={() => setShowDebug((prev) => !prev)}
+          onNewGame={handleNewGame}
+          onOpenSaveLoad={() => {
+            setLoadError(null);
+            setSaveLoadOpen(true);
+          }}
+        />
 
-        {/* Center Main Gameplay Area */}
-        <section
-          className={`flex min-h-[440px] flex-1 flex-col overflow-hidden rounded-2xl border border-slate-700/60 bg-[#091525]/80 shadow-2xl backdrop-blur-md lg:min-h-0 ${
-            showDebug ? "lg:col-span-5" : "lg:col-span-9"
-          }`}
-          aria-label="Gameplay Terminal"
-        >
-          <NarrationFeed
-            entries={entries}
-            isLoading={isLoading}
-            gameOver={gameOver}
-            gameWon={gameWon}
-            onNewGame={handleNewGame}
-          />
-          <CommandInput
-            value={commandText}
-            onChange={setCommandText}
-            onSubmit={handleSubmitCommand}
-            isLoading={isLoading}
-            disabled={!sessionId}
-            gameOver={gameOver}
-          />
-        </section>
-
-        {/* Collapsible Debug Panel */}
-        {showDebug && (
-          <div className="lg:col-span-4 lg:flex lg:min-h-0 lg:flex-col lg:overflow-hidden">
-            <DebugPanel
-              isOpen={showDebug}
-              onClose={() => setShowDebug(false)}
-              sessionId={sessionId}
-              debugInfo={debugInfo}
-              gameState={gameState}
-            />
+        <main className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-4 p-3 sm:p-5 lg:grid lg:grid-cols-12 lg:items-stretch">
+          {/* Left/Top Status & Inventory Sidebar */}
+          <div className="coastal-scroll lg:col-span-3 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+            <StatusSidebar gameState={gameState} onSelectItem={handleSelectItem} />
           </div>
-        )}
-      </main>
+
+          {/* Center Main Gameplay Area (Translucent Dark Glass) */}
+          <section
+            className={`flex min-h-[440px] flex-1 flex-col overflow-hidden rounded-2xl border border-slate-400/20 bg-[#06111f]/65 shadow-[0_24px_64px_rgba(2,8,18,0.78)] ring-1 ring-amber-400/10 backdrop-blur-md lg:min-h-0 ${
+              showDebug ? "lg:col-span-5" : "lg:col-span-9"
+            }`}
+            aria-label="Gameplay Terminal"
+          >
+            <NarrationFeed
+              entries={entries}
+              isLoading={isLoading}
+              gameOver={gameOver}
+              gameWon={gameWon}
+              onNewGame={handleNewGame}
+            />
+            <CommandInput
+              value={commandText}
+              onChange={setCommandText}
+              onSubmit={handleSubmitCommand}
+              isLoading={isLoading}
+              disabled={!sessionId}
+              gameOver={gameOver}
+            />
+          </section>
+
+          {/* Collapsible Debug Panel */}
+          {showDebug && (
+            <div className="lg:col-span-4 lg:flex lg:min-h-0 lg:flex-col lg:overflow-hidden">
+              <DebugPanel
+                isOpen={showDebug}
+                onClose={() => setShowDebug(false)}
+                sessionId={sessionId}
+                debugInfo={debugInfo}
+                gameState={gameState}
+              />
+            </div>
+          )}
+        </main>
+      </div>
 
       <SaveLoadModal
         isOpen={saveLoadOpen}

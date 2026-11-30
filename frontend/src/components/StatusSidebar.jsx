@@ -37,7 +37,7 @@ export default function StatusSidebar({ gameState, onSelectItem }) {
   return (
     <aside className="flex flex-col gap-3" aria-label="Player Status and Inventory">
       {/* Compact Vitals Card (Always Visible) */}
-      <div className="rounded-2xl border border-slate-700/60 bg-[#0b1829]/85 p-4 shadow-lg backdrop-blur-sm">
+      <div className="rounded-2xl border border-slate-400/20 bg-[#071424]/70 p-4 shadow-lg backdrop-blur-md">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 lg:gap-4">
           {/* Health */}
           <div>
@@ -100,7 +100,7 @@ export default function StatusSidebar({ gameState, onSelectItem }) {
       <div className={`${mobileExpanded ? "flex" : "hidden"} flex-col gap-3 lg:flex`}>
         {/* Inventory Card */}
         <section
-          className="rounded-2xl border border-slate-700/60 bg-[#0b1829]/85 p-4 shadow-lg backdrop-blur-sm"
+          className="rounded-2xl border border-slate-400/20 bg-[#071424]/70 p-4 shadow-lg backdrop-blur-md"
           aria-label="Inventory"
         >
           <div className="flex items-center justify-between">
@@ -143,7 +143,7 @@ export default function StatusSidebar({ gameState, onSelectItem }) {
 
         {/* Beacon Progress Card */}
         <section
-          className="rounded-2xl border border-slate-700/60 bg-[#0b1829]/85 p-4 shadow-lg backdrop-blur-sm"
+          className="rounded-2xl border border-amber-400/20 bg-[#071424]/70 p-4 shadow-lg backdrop-blur-md"
           aria-label="Beacon Progress"
         >
           <div className="flex items-center justify-between">
@@ -154,6 +154,13 @@ export default function StatusSidebar({ gameState, onSelectItem }) {
             <span className="font-mono-code text-xs text-amber-300/90">
               {completedCount}/{milestones.length}
             </span>
+          </div>
+
+          <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800/80">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-amber-600 via-amber-400 to-yellow-200 transition-all duration-500"
+              style={{ width: `${Math.round((completedCount / milestones.length) * 100)}%` }}
+            />
           </div>
 
           <ul className="mt-3 space-y-2">

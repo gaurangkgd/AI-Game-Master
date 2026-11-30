@@ -665,8 +665,12 @@ def test_malformed_second_action_rejects_entire_list_without_partial_mutation(wo
 
 def test_strict_action_schema_rejects_missing_and_unknown_fields(world, initial_state):
     schema = ParserOutputSchema.model_json_schema()
-    action_def = schema["$defs"]["StrictActionSchema"]
-    assert action_def["additionalProperties"] is False
+    defs = schema["$defs"]
+    assert defs["TradeActionSchema"]["additionalProperties"] is False
+    assert set(["action", "npc_id", "item_id", "mode"]).issubset(set(defs["TradeActionSchema"]["required"]))
+    for def_name, def_schema in defs.items():
+        if def_name.endswith("ActionSchema"):
+            assert def_schema["additionalProperties"] is False
 
     bad_payloads = [
         {"status": "actions", "actions": [{"action": "take"}]},  # missing item_id
@@ -686,3 +690,76 @@ def test_strict_action_schema_rejects_missing_and_unknown_fields(world, initial_
         res = p.parse("take brass key", initial_state)
         assert res.status == "error", f"Expected error for payload: {payload}"
         assert res.actions == []
+
+
+def test_trade_phrasings_produce_single_complete_trade_action(parser, world, initial_state):
+    """Both trade phrasings must produce one complete trade action with npc_id, item_id, mode."""
+    tackle_state = initial_state.model_copy(deep=True)
+    tackle_state.current_room = "tackle_shop"
+    tackle_state.inventory = ["silver_locket"]
+
+    for cmd in ("Trade Barnaby the silver locket sell.", "Sell the silver locket to Barnaby."):
+        res = parser.parse(cmd, tackle_state)
+        assert res.status == "actions", f"Failed for: {cmd} ({res.error})"
+        assert len(res.actions) == 1
+        act = res.actions[0]
+        assert act.action == "trade"
+        assert act.npc_id == "barnaby_the_chandler"
+        assert act.item_id == "silver_locket"
+        assert act.mode == "sell"
+
+
+def test_truncated_trade_json_rejected_and_preserves_state(world, initial_state):
+    """Truncated or incomplete trade JSON is rejected and never mutates game state."""
+    from src.engine.rule_engine import DeterministicRuleEngine
+    from src.engine.orchestrator import TurnOrchestrator
+
+    truncated_outputs = [
+        '{\n  "status": "actions",\n  "actions": [\n    {\n      "action": "trade",\n      "npc_id": "barnaby_the_',
+        json.dumps({
+            "status": "actions",
+            "actions": [
+                {"action": "trade", "npc_id": "barnaby_the_chandler", "mode": "sell"},
+                {"action": "trade", "item_id": "silver_locket"},
+            ],
+        }),
+    ]
+
+    tackle_state = initial_state.model_copy(deep=True)
+    tackle_state.current_room = "tackle_shop"
+    tackle_state.inventory = ["silver_locket"]
+    tackle_state.coins = 5
+    if "silver_locket" in tackle_state.room_items.get("courtyard", []):
+        tackle_state.room_items["courtyard"].remove("silver_locket")
+
+    for raw_output in truncated_outputs:
+        class TruncatedTradeClient(BaseLLMClient):
+            def __init__(self, output):
+                self.output = output
+
+            def chat_completion(self, messages, temperature=0.0, max_tokens=None, response_schema=None):
+                return self.output
+
+        p = ActionParser(llm_client=TruncatedTradeClient(raw_output), world=world)
+        parse_res = p.parse("Trade Barnaby the silver locket sell.", tackle_state)
+        assert parse_res.status == "error"
+        assert parse_res.actions == []
+
+        orchestrator = TurnOrchestrator(
+            world=world,
+            rule_engine=DeterministicRuleEngine(world),
+            action_parser=p,
+            narrator=NarrationGenerator(llm_client=MockLLMClient(), world=world, use_llm=False),
+        )
+        turn_resp, should_commit, parsed = orchestrator.process_turn(
+            session_id="test-truncated-trade",
+            original_state=tackle_state,
+            command="Trade Barnaby the silver locket sell.",
+        )
+        assert should_commit is False
+        assert parsed == []
+        assert turn_resp.success is False
+        assert turn_resp.reason_code == "LLM_ERROR"
+        assert turn_resp.state.inventory == ["silver_locket"]
+        assert turn_resp.state.coins == 5
+        assert turn_resp.state.current_room == "tackle_shop"

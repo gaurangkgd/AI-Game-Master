@@ -125,8 +125,8 @@
       "executed_steps": 25,
       "game_won": true,
       "success_rate_pct": 100.0,
-      "latency_p50_ms": 0.12,
-      "latency_p90_ms": 0.32,
+      "latency_p50_ms": 2.0,
+      "latency_p90_ms": 2.52,
       "failures": []
     },
     "long_session": {
@@ -139,11 +139,11 @@
       "latency_all": {
         "mean_ms": 0.01,
         "p50_ms": 0.01,
-        "p90_ms": 0.01,
+        "p90_ms": 0.02,
         "max_ms": 0.03
       },
       "latency_first_10": {
-        "mean_ms": 0.01,
+        "mean_ms": 0.02,
         "p50_ms": 0.01,
         "p90_ms": 0.03,
         "max_ms": 0.03
@@ -154,7 +154,7 @@
         "p90_ms": 0.01,
         "max_ms": 0.01
       },
-      "latency_growth_pct": 0.0,
+      "latency_growth_pct": -50.0,
       "per_turn": [
         {
           "turn": 1,
@@ -194,7 +194,7 @@
         {
           "turn": 6,
           "command": "look",
-          "latency_ms": 0.01,
+          "latency_ms": 0.02,
           "success": true,
           "reason_code": null
         },
@@ -229,7 +229,7 @@
         {
           "turn": 11,
           "command": "move north",
-          "latency_ms": 0.01,
+          "latency_ms": 0.02,
           "success": true,
           "reason_code": null
         },
@@ -474,7 +474,7 @@
         {
           "turn": 46,
           "command": "look",
-          "latency_ms": 0.01,
+          "latency_ms": 0.02,
           "success": true,
           "reason_code": null
         },
@@ -646,5 +646,56 @@
         }
       ]
     }
+  },
+  "live_qwen3_verification": {
+    "model": "qwen3:4b",
+    "endpoint": "http://localhost:11434/api/chat",
+    "note": "Verified manually against live local Ollama qwen3:4b; separate from automated mock-only eval_runner.py metrics above.",
+    "completed_playthrough": {
+      "session_id": "fdd8677e-9f74-40ab-930c-f63c81e6823f",
+      "source": "game_master.db (read-only turn_logs)",
+      "final_room": "lantern_room",
+      "game_over": true,
+      "game_won": true,
+      "total_turns": 25,
+      "successful_turns": 23,
+      "latency_ms": {
+        "min": 6727.1,
+        "p50": 13747.2,
+        "p90_nearest_rank": 14408.9,
+        "p90_interpolated": 14482.0,
+        "max": 14824.0,
+        "mean": 12859.0,
+        "final_turn_backend_ms": 14030.8,
+        "final_turn_frontend_ms": 14073
+      }
+    },
+    "targeted_live_parser_probes": [
+      {
+        "command": "Take the brass key and sea amber.",
+        "room": "rocky_cove",
+        "status": "actions",
+        "parsed_actions": [
+          {"action": "take", "item_id": "brass_key"},
+          {"action": "take", "item_id": "sea_amber"}
+        ]
+      },
+      {
+        "command": "Trade Barnaby the silver locket sell.",
+        "room": "tackle_shop",
+        "status": "actions",
+        "parsed_actions": [
+          {"action": "trade", "npc_id": "barnaby_the_chandler", "item_id": "silver_locket", "mode": "sell"}
+        ]
+      },
+      {
+        "command": "Sell the silver locket to Barnaby.",
+        "room": "tackle_shop",
+        "status": "actions",
+        "parsed_actions": [
+          {"action": "trade", "npc_id": "barnaby_the_chandler", "item_id": "silver_locket", "mode": "sell"}
+        ]
+      }
+    ]
   }
 }

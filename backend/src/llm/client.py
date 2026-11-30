@@ -395,12 +395,19 @@ class MockLLMClient(BaseLLMClient):
                 actions.append({"action": "trade", "npc_id": "barnaby_the_chandler", "item_id": item_id, "mode": "sell"})
                 continue
 
-            # Generic trade command e.g. "trade barnaby_the_chandler sea_amber sell"
-            if c_lower.startswith("trade"):
-                parts = c_lower.split()
-                if len(parts) >= 4:
-                    actions.append({"action": "trade", "npc_id": parts[1], "item_id": parts[2], "mode": parts[3]})
-                    continue
+            # Generic trade command e.g. "trade barnaby_the_chandler sea_amber sell" or "trade barnaby the silver locket sell"
+            generic_trade_match = re.match(
+                r"^trade\s+(?:the\s+)?([\w_]+)\s+(?:the\s+|a\s+|an\s+)?([\w\s_]+?)\s+(buy|sell)$",
+                c_lower,
+            )
+            if generic_trade_match:
+                raw_npc = generic_trade_match.group(1).strip()
+                raw_item = generic_trade_match.group(2).strip()
+                mode_val = generic_trade_match.group(3).strip()
+                npc_id = "barnaby_the_chandler" if "barnaby" in raw_npc or "chandler" in raw_npc else raw_npc
+                item_id = item_aliases.get(raw_item, raw_item.replace(" ", "_"))
+                actions.append({"action": "trade", "npc_id": npc_id, "item_id": item_id, "mode": mode_val})
+                continue
 
             # 7. LOOK
             if c_lower in ("look", "look around", "examine room", "l"):

@@ -101,7 +101,7 @@ export default function NarrationFeed({
             return (
               <div
                 key={entry.id}
-                className="animate-entry rounded-2xl border border-amber-500/30 bg-gradient-to-b from-[#112238]/90 to-[#0b1829]/90 p-5 shadow-md"
+                className="animate-entry rounded-2xl border border-amber-400/25 bg-gradient-to-b from-[#0e2036]/80 to-[#081525]/75 p-5 shadow-md"
               >
                 <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-amber-400">
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
@@ -117,7 +117,7 @@ export default function NarrationFeed({
           return (
             <div
               key={entry.id}
-              className="animate-entry rounded-2xl border border-slate-700/50 bg-[#0d1c30]/80 p-4 shadow-sm"
+              className="animate-entry rounded-2xl border border-slate-500/25 bg-[#0a182b]/72 p-4 shadow-sm"
             >
               <p className="whitespace-pre-line text-[15px] leading-7 text-[#efe9de]">
                 {entry.text}

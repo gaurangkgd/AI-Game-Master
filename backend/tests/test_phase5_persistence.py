@@ -283,7 +283,13 @@ class ParseSucceedsNarrationTimesOut(BaseLLMClient):
     def __init__(self):
         self.call_count = 0
 
-    def chat_completion(self, messages: List[Dict[str, str]], temperature: float = 0.0) -> str:
+    def chat_completion(
+        self,
+        messages: List[Dict[str, str]],
+        temperature: float = 0.0,
+        max_tokens=None,
+        response_schema=None,
+    ) -> str:
         self.call_count += 1
         if self.call_count == 1:  # parser call
             return json.dumps({

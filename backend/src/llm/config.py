@@ -9,7 +9,7 @@ class LLMSettings(BaseModel):
     model: str = Field(default_factory=lambda: os.getenv("LLM_MODEL", "qwen3:4b"))
     api_key: str = Field(default_factory=lambda: os.getenv("LLM_API_KEY", "none"))
     mock_llm: bool = Field(default_factory=lambda: os.getenv("MOCK_LLM", "1").lower() in ("1", "true", "yes", "on"))
-    timeout: float = Field(default_factory=lambda: float(os.getenv("LLM_TIMEOUT", "15.0")))
+    timeout: float = Field(default_factory=lambda: float(os.getenv("LLM_TIMEOUT", "30.0")))
 
 
 def get_llm_settings() -> LLMSettings:
