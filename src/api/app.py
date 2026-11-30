@@ -4,6 +4,7 @@ from typing import Optional
 from fastapi import FastAPI
 from src.models.world import World
 from src.engine.world_loader import load_world
+from src.db.database import create_db_engine, create_session_factory, init_db
 from src.api.session import SessionManager
 from src.api.routes import create_api_router
 from src.llm.config import LLMSettings, get_llm_settings
@@ -17,12 +18,18 @@ def create_app(
     world_path: str = "world/world.yaml",
     settings: Optional[LLMSettings] = None,
     llm_client: Optional[BaseLLMClient] = None,
+    db_path: Optional[str] = None,
 ) -> FastAPI:
     if world is None:
         world = load_world(world_path)
 
     if settings is None:
         settings = get_llm_settings()
+
+    # Initialize SQLite database and tables on startup
+    db_engine = create_db_engine(db_path)
+    init_db(db_engine)
+    session_factory = create_session_factory(db_engine)
 
     # Determine LLM client
     if llm_client is None:
@@ -42,7 +49,7 @@ def create_app(
         description=world.meta.description,
     )
 
-    session_manager = SessionManager()
+    session_manager = SessionManager(session_factory=session_factory)
     api_router = create_api_router(
         world=world,
         session_manager=session_manager,
@@ -53,6 +60,7 @@ def create_app(
 
     # Attach components to app.state for testing / inspection
     app.state.world = world
+    app.state.db_engine = db_engine
     app.state.session_manager = session_manager
     app.state.llm_settings = settings
     app.state.llm_client = llm_client

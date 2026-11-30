@@ -1,5 +1,7 @@
-"""FastAPI API routes for AI Game Master with LLM Action Parsing and Narration."""
+"""FastAPI API routes for AI Game Master with TurnOrchestrator and SQLite persistence."""
 
+import json
+import time
 from typing import Optional
 from fastapi import APIRouter, HTTPException
 from src.models.world import World
@@ -11,10 +13,11 @@ from src.models.actions import (
     HealthResponse,
 )
 from src.engine.rule_engine import DeterministicRuleEngine
-from src.engine.adapter import parse_commands
+from src.engine.orchestrator import TurnOrchestrator
 from src.api.session import SessionManager
 from src.llm.parser import ActionParser
 from src.llm.narrator import NarrationGenerator
+from src.llm.client import LLMError
 
 
 def create_api_router(
@@ -25,6 +28,12 @@ def create_api_router(
 ) -> APIRouter:
     router = APIRouter(prefix="/api")
     rule_engine = DeterministicRuleEngine(world)
+    orchestrator = TurnOrchestrator(
+        world=world,
+        rule_engine=rule_engine,
+        action_parser=action_parser,
+        narrator=narrator,
+    )
 
     @router.get("/health", response_model=HealthResponse)
     def health_check():
@@ -39,7 +48,6 @@ def create_api_router(
         sid_req = request.session_id if request else None
         session_id, state = session_manager.create_session(world, sid_req)
 
-        # Initial room welcome narration
         start_room = world.get_room(state.current_room)
         room_name = start_room.name if start_room else state.current_room
         room_desc = start_room.description if start_room else ""
@@ -70,80 +78,46 @@ def create_api_router(
                 detail=f"Session '{request.session_id}' not found. Please start a new game via POST /api/new.",
             )
 
-        # 1. Structured actions supplied directly (bypasses parser, preserves regression contract)
-        if request.actions is not None:
-            turn_response = rule_engine.execute_turn(
-                state=state, actions=request.actions, session_id=request.session_id
-            )
-            session_manager.set_session(request.session_id, turn_response.state)
-            return turn_response
-
-        # 2. Natural-language command string supplied
-        command_str = (request.command or "").strip()
-        if not command_str:
-            return TurnResponse(
+        start_time = time.perf_counter()
+        try:
+            turn_response, should_commit, parsed_actions = orchestrator.process_turn(
                 session_id=request.session_id,
-                success=False,
-                error="Empty command provided.",
-                reason_code="MISSING_ARGUMENT",
-                state=state,
-                narration="Please provide a command.",
-                game_over=state.world_flags.get("game_over", False),
-                game_won=state.world_flags.get("game_won", False),
+                original_state=state,
+                command=request.command,
+                actions=request.actions,
             )
+        except LLMError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(
+                status_code=500, detail=f"Internal orchestration error: {str(exc)}"
+            ) from exc
 
-        # If LLM action parser is available, use it
-        actions_to_run = []
-        if action_parser is not None:
-            # Snapshot state copy in case of any failure (state must remain strictly unchanged)
-            parse_result = action_parser.parse(command_str, state)
+        elapsed_ms = round((time.perf_counter() - start_time) * 1000.0, 3)
 
-            if parse_result.status == "clarification":
-                # Intent or arguments ambiguous: preserve state completely and return clarification
-                return TurnResponse(
-                    session_id=request.session_id,
-                    success=False,
-                    error=parse_result.clarification_message,
-                    reason_code="AMBIGUOUS_COMMAND",
-                    state=state,
-                    narration=parse_result.clarification_message or "Could you please clarify your command?",
-                    game_over=state.world_flags.get("game_over", False),
-                    game_won=state.world_flags.get("game_won", False),
-                )
-
-            if parse_result.status == "error":
-                # LLM failed, timed out, unreachable, or returned malformed JSON: preserve state!
-                return TurnResponse(
-                    session_id=request.session_id,
-                    success=False,
-                    error=parse_result.error,
-                    reason_code="LLM_ERROR",
-                    state=state,
-                    narration=f"Unable to process input: {parse_result.error}",
-                    game_over=state.world_flags.get("game_over", False),
-                    game_won=state.world_flags.get("game_won", False),
-                )
-
-            actions_to_run = parse_result.actions
-        else:
-            # Fallback to deterministic simple command adapter
-            actions_to_run = parse_commands(command_str)
-
-        # 3. Execute validated actions in deterministic engine
-        turn_response = rule_engine.execute_turn(
-            state=state, actions=actions_to_run, session_id=request.session_id
-        )
-
-        # 4. Generate verified narration
-        if narrator is not None:
-            turn_response.narration = narrator.narrate(
-                executed_results=turn_response.actions_executed,
-                state=state,
-                fallback_narration=turn_response.narration,
+        if should_commit:
+            player_input = (
+                request.command
+                if request.command is not None
+                else json.dumps([a.model_dump(mode="json") for a in (request.actions or [])])
             )
-
-        # 5. Persist mutated state
-        session_manager.set_session(request.session_id, turn_response.state)
+            try:
+                session_manager.commit_turn(
+                    session_id=request.session_id,
+                    new_state=turn_response.state,
+                    player_input=player_input,
+                    parsed_actions=[a.model_dump(mode="json") for a in parsed_actions],
+                    execution_results=[
+                        r.model_dump(mode="json") for r in turn_response.actions_executed
+                    ],
+                    narration=turn_response.narration,
+                    success=turn_response.success,
+                    processing_time_ms=elapsed_ms,
+                )
+            except Exception as exc:
+                raise HTTPException(
+                    status_code=500, detail=f"Database persistence error: {str(exc)}"
+                ) from exc
 
         return turn_response
 
