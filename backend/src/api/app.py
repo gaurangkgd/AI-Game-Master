@@ -1,7 +1,10 @@
 """FastAPI Application factory with local LLM integration."""
 
+from pathlib import Path
 from typing import Optional
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from src.models.world import World
 from src.engine.world_loader import load_world
 from src.db.database import create_db_engine, create_session_factory, init_db
@@ -19,6 +22,7 @@ def create_app(
     settings: Optional[LLMSettings] = None,
     llm_client: Optional[BaseLLMClient] = None,
     db_path: Optional[str] = None,
+    frontend_dist_dir: Optional[str] = None,
 ) -> FastAPI:
     if world is None:
         world = load_world(world_path)
@@ -66,6 +70,37 @@ def create_app(
     app.state.llm_client = llm_client
     app.state.action_parser = action_parser
     app.state.narrator = narrator
+
+    # Serve production Vite build if present (keeps /api/* routes isolated)
+    dist_dir = (
+        Path(frontend_dist_dir)
+        if frontend_dist_dir is not None
+        else Path(__file__).resolve().parents[3] / "frontend" / "dist"
+    )
+    if dist_dir.is_dir():
+        dist_root = dist_dir.resolve()
+        assets_dir = dist_root / "assets"
+        if assets_dir.is_dir():
+            app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="frontend-assets")
+
+        index_file = dist_root / "index.html"
+
+        @app.get("/", include_in_schema=False)
+        def serve_spa_root():
+            if index_file.is_file():
+                return FileResponse(str(index_file))
+            raise HTTPException(status_code=404, detail="Frontend build not found")
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        def serve_spa_fallback(full_path: str):
+            if full_path == "api" or full_path.startswith("api/"):
+                raise HTTPException(status_code=404, detail="Not found")
+            candidate = (dist_root / full_path).resolve()
+            if candidate.is_relative_to(dist_root) and candidate.is_file():
+                return FileResponse(str(candidate))
+            if index_file.is_file():
+                return FileResponse(str(index_file))
+            raise HTTPException(status_code=404, detail="Frontend build not found")
 
     return app
 
