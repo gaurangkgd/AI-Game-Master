@@ -1,4 +1,4 @@
-# The Last Beacon — AI Game Master
+ # The Last Beacon — AI Game Master
 
 An atmospheric coastal lighthouse text adventure powered by a **deterministic Python/FastAPI rule engine**, **SQLite persistence**, a **local Ollama (`qwen3:4b`) natural-language parser & narrator**, and a **React + Vite + Tailwind CSS** stormy coastal interface.
 
